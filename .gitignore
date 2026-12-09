@@ -20,7 +20,9 @@ hotkey*
 *mnemonic*
 *seed*
 
-# Local runtime logs / temporary chain data
+# Local runtime logs / temporary chain data / large rendered video artifacts (published via GitHub Releases)
 *.log
 localnet_data/
 tmp/
+assets/*.mp4
+assets/demo_slide_preview.png
