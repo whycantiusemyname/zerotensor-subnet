@@ -3,8 +3,12 @@
 - **项目名称**：**ZeroTensor**（Verifiable Zero-Knowledge ML Inference Subnet — 赛场唯一 `Privacy & Zero-Knowledge` 赛道子网）
 - **严格锁定赛道**：**Track 1 — Build a Subnet**（`$11,000` 纯 USDC 奖池：1st `$7,000` / 2nd `$2,000` / 3rd `$1,000` + 10×`$100`，揭榜 30 天内链上直发无锁仓；严禁碰 Track 2/3）
 - **截止时间**：`2027-01-12 23:59 UTC+8`（`2027-01-16` 揭榜）
-- **当前状态**：🚀 **已成功部署真实 Bittensor Finney Testnet `NetUID 699`（状态 `STARTED` · 区块 `#8626125` · 链上身份 `"ZeroTensor"` `8626126-0007` · `commit_reveal_weights_enabled=True` · `yuma3_enabled=True`）！** 已跑通实时 Drand Quicknet 轮次 `#34684336` + 3 大企业模型零知识证明（`47.74 ms`）与 `0.0` 误差可复验实网回执（`receipts/testnet_netuid_699_epoch_1.json`）；已设置 12 分钟自动定时器在区块 `#8626226` 链上 100 块速率窗口解除后自动落地真实 Finney Testnet CRv3 `commit_weights` 交易。正在推送公开 GitHub 仓库 `https://github.com/whycantiusemyname/zerotensor-subnet` 并生成演示视频与 HackQuest Track 1 提交稿。
-- **最后更新时间**：2026-12-10 06:48 UTC+8
+- **当前状态**：🚀 **已全线打通真实 Bittensor Finney Testnet `NetUID 699` + 公开 GitHub 仓库 + CI 全绿 + 1080p 配音 Demo 视频发布！**
+  - **Finney Testnet**：`NetUID 699`（`STARTED` · 区块 `#8626125` · 链上身份 `"ZeroTensor"` `8626126-0007` · `commit_reveal_weights_enabled=True` · `yuma3_enabled=True`）+ 实时 Drand Quicknet 轮次 `#34684336` 3 大模型证明与 `0.0` 误差可复验实网回执（`receipts/testnet_netuid_699_epoch_1.json`）；定时任务将于 ~`06:59`（区块 `#8626226` 冷却解除后）自动补打实时 CRv3 `commit_weights` 交易。
+  - **公开代码仓库**：`https://github.com/whycantiusemyname/zerotensor-subnet`（GitHub Actions CI `ZeroTensor CI` 29s 全绿）。
+  - **演示视频 Release**：`https://github.com/whycantiusemyname/zerotensor-subnet/releases/tag/v0.1.0`（`zerotensor_demo.mp4`，7.18 MB，1080p H.264 + 英文配音）。
+  - **HackQuest 提交仅差 2 个用户个人字段**：`Telegram Account*` 与领奖用 **`Wallet Address*`（USDC 收款钱包地址）**。
+- **最后更新时间**：2026-12-10 06:55 UTC+8
 
 ---
 
@@ -49,8 +53,10 @@
 - [x] **Finney Testnet `tTAO` 领水与实网子网部署**：
   - 公开冷钱包 `5DqoVjafFh4dukLvnfu9VygD3biq3oX687q3QQrq9EkjJE8B` / 热键 `5Gx7E8Su2Uhf8fCWV2axoAkEMY4KpLrtBW4sZsWasHWyjXE5`（绝无任何私钥/助记词入库）。
   - 已在真实 **Bittensor Finney Testnet** 注册并激活 **`NetUID 699`**（区块 `#8626125` · 链上身份 `"ZeroTensor"` 交易 `8626126-0007` · 状态 `STARTED` · `commit_reveal_weights_enabled=True` · `yuma3_enabled=True`），实网证据见 `receipts/testnet_netuid_699_proof.json` 与 `receipts/testnet_netuid_699_epoch_1.json`（`zerotensor verify-receipt` 误差 `0.0`）。
+- [x] **公开 GitHub 仓库与 CI 全绿**：`https://github.com/whycantiusemyname/zerotensor-subnet`（GitHub Actions `ZeroTensor CI` 21/21 测试 + 双回执 0.0 误差复验全绿）。
+- [x] **1080p 英文配音 Demo 视频**：已发布至 `https://github.com/whycantiusemyname/zerotensor-subnet/releases/tag/v0.1.0`（直链 `zerotensor_demo.mp4`）。
 - [ ] **实时 CRv3 `commit_weights` 上链（预计 `06:59` 自动触发）**：等待 `NetUID 699` 初始 100 块权重冷却窗口（区块 `#8626226`）解除后自动热键上链并更新实网回执。
-- [ ] **公开 GitHub 仓库 + 演示视频 + HackQuest Track 1 最终提交**（进行中）。
+- [ ] **HackQuest Track 1 最终提交**：已摸清全部必填字段，仅待用户提供 `Telegram Account*` 与领奖用 **`Wallet Address*`（USDC 收款钱包地址）** 即可在 HackQuest 填好项目页与提交表单交由用户终审提交。
 
 ---
 
