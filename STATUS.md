@@ -3,12 +3,15 @@
 - **项目名称**：**ZeroTensor**（Verifiable Zero-Knowledge ML Inference Subnet — 赛场唯一 `Privacy & Zero-Knowledge` 赛道子网）
 - **严格锁定赛道**：**Track 1 — Build a Subnet**（`$11,000` 纯 USDC 奖池：1st `$7,000` / 2nd `$2,000` / 3rd `$1,000` + 10×`$100`，揭榜 30 天内链上直发无锁仓；严禁碰 Track 2/3）
 - **截止时间**：`2027-01-12 23:59 UTC+8`（`2027-01-16` 揭榜）
-- **当前状态**：🏆 **所有技术交付与实网上链证明 100% 完成！**
+- **当前状态**：🏆 **核心链上交付 + 三大冲冠升级已就绪（准备冲刺多矿工实盘 & v0.2.0 终版提交）**
   - **Finney Testnet 实网全链路证据**：`NetUID 699`（`STARTED` · 注册区块 `#8626125` · 链上身份 `"ZeroTensor"` `8626126-0007` · `commit_reveal_weights_enabled=True` · `yuma3_enabled=True`）+ 实时 Drand Quicknet 轮次 `#34684608` 3 大模型证明（`45.35 ms`）+ **真实链上 CRv3 设权交易 `commit_weights:8626230-0006`** + 第三方复验 `zerotensor verify-receipt receipts/testnet_netuid_699_epoch_1.json` **`0.0` 误差全匹配**！
+  - **升级 1（真实 QAT 量化训练模型）**：3 个风控/医疗/Agent 护栏模型已通过真实量化感知训练（`credit-risk-v1` **96.20%** / `clinical-triage-v1` **90.67%** / `agent-guard-v1` **88.38%** 测试集准确率，223–224 bit 域安全余量），历史创世回执 100% 向前兼容。
+  - **升级 2（GitHub Pages 交互式验证控制台）**：`https://whycantiusemyname.github.io/zerotensor-subnet/`（`site/index.html` + `.github/workflows/pages.yml`）。
+  - **升级 3（Finney 测试网 `NetUID 699` 5 节点多矿工实盘脚本）**：`scripts/testnet_multiminer_e2e.py` 已就绪（单次密码解锁 + 4 个链上测试矿工承诺 + 对抗清零 + CRv3 设权）。
   - **公开代码仓库**：`https://github.com/whycantiusemyname/zerotensor-subnet`（GitHub Actions `ZeroTensor CI` 全绿）。
-  - **1080p 配音 Demo 视频**：`https://github.com/whycantiusemyname/zerotensor-subnet/releases/tag/v0.1.0`（`zerotensor_demo.mp4`）。
-  - **HackQuest Track 1 提交仅差 2 个用户个人字段**：`Telegram Account*` 与领奖用 **`Wallet Address*`（USDC 收款钱包地址）**。
-- **最后更新时间**：2026-12-10 07:01 UTC+8
+  - **1080p 配音 Demo 视频**：`https://github.com/whycantiusemyname/zerotensor-subnet/releases/tag/v0.1.0`（待多矿工实盘完成后升级 `v0.2.0`）。
+  - **HackQuest Track 1 草稿**：已创建 `ZeroTensor` 项目草稿，待所有升级验证完成后统一填报终审提交。
+- **最后更新时间**：2026-12-10 07:48 UTC+8
 
 ---
 
@@ -56,9 +59,12 @@
 - [x] **公开 GitHub 仓库与 CI 全绿**：`https://github.com/whycantiusemyname/zerotensor-subnet`（GitHub Actions `ZeroTensor CI` 21/21 测试 + 双回执 0.0 误差复验全绿）。
 - [x] **1080p 英文配音 Demo 视频**：已发布至 `https://github.com/whycantiusemyname/zerotensor-subnet/releases/tag/v0.1.0`（直链 `zerotensor_demo.mp4`）。
 - [x] **实时 CRv3 `commit_weights` 上链**：已成功广播并打包至 Finney Testnet `NetUID 699` 真实链上交易 **`commit_weights:8626230-0006`**（Drand Quicknet 轮次 `#34684608` · 区块 `#8626227` · `zerotensor verify-receipt` 误差 `0.0`）！
-- [ ] **HackQuest Track 1 最终提交**：已摸清全部必填字段，仅待用户提供 `Telegram Account*` 与领奖用 **`Wallet Address*`（USDC 收款钱包地址）** 即可在 HackQuest 填好项目页与提交表单交由用户终审提交。
+- [x] **三大冲冠升级代码交付**：真实 QAT 量化训练模型（`96.20% / 90.67% / 88.38%`）+ GitHub Pages 交互式验证控制台 + `NetUID 699` 5 节点多矿工 E2E 脚本。
+- [ ] **Finney Testnet `NetUID 699` 5 节点多矿工实盘 + Demo 视频 `v0.2.0` + HackQuest Track 1 终审提交**（用户确认完成后再正式点 Submit）。
 
 ---
 
 ## 4. 下一步计划
-- 一旦用户领到 `tTAO` 并告知测试网钱包名称，立即执行 Finney Testnet 实网注册、开启 CRv3/Yuma3、跑通多 Epoch 真实链上诚实矿工 + 对抗矿工实测、导出公开可复验的 `receipts/testnet_netuid_<N>_epoch_1.json` 并补充 2 分钟 Demo 脚本与最终提交材料。
+- 推送三大冲冠升级代码并验证 CI + GitHub Pages 控制台上线；
+- 执行 `scripts/testnet_multiminer_e2e.py` 完成 `NetUID 699` 实网 5 节点（2 诚实 + 2 作弊）多矿工承诺、清零与 CRv3 设权；
+- 渲染并发布 `v0.2.0` 终版 1080p 演示视频，随后填充 HackQuest 项目页与 Track 1 提交表单交由用户终审提交。

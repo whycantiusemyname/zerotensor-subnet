@@ -1,0 +1,38 @@
+[
+  {
+    "model_id": "credit-risk-v1",
+    "domain": "DeFi Confidential Credit",
+    "dims": "16->16->4",
+    "n_train": 4000,
+    "n_test": 1000,
+    "train_accuracy_pct": 98.38,
+    "test_accuracy_pct": 96.2,
+    "test_macro_f1_pct": 95.96,
+    "max_abs_exact_logit": 1299937382,
+    "field_overflow_margin_bits": 224
+  },
+  {
+    "model_id": "clinical-triage-v1",
+    "domain": "Confidential Healthcare Triage",
+    "dims": "32->32->4",
+    "n_train": 4800,
+    "n_test": 1200,
+    "train_accuracy_pct": 100.0,
+    "test_accuracy_pct": 90.67,
+    "test_macro_f1_pct": 89.96,
+    "max_abs_exact_logit": 2031642409,
+    "field_overflow_margin_bits": 224
+  },
+  {
+    "model_id": "agent-guard-v1",
+    "domain": "AI Agent Policy Attestation",
+    "dims": "32->64->8",
+    "n_train": 6400,
+    "n_test": 1600,
+    "train_accuracy_pct": 99.98,
+    "test_accuracy_pct": 88.38,
+    "test_macro_f1_pct": 86.37,
+    "max_abs_exact_logit": 3179437175,
+    "field_overflow_margin_bits": 223
+  }
+]

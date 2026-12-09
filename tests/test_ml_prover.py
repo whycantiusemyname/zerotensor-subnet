@@ -43,6 +43,7 @@ def test_all_models_honest_prove_and_verify(model_id: str) -> None:
     assert reloaded.output_logits == expected_logits
     assert res.predicted_class == expected_cls
     assert res.predicted_label == expected_label
+    assert model.test_accuracy is not None and model.test_accuracy >= 0.88
     # Ensure raw private input never appears in proof JSON
     assert "x_signed" not in raw.decode("utf-8")
 

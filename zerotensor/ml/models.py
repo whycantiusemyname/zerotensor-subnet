@@ -17,9 +17,12 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Sequence
 
 from zerotensor.crypto.field import N, field_to_signed_int, int_to_field
+
+TRAINED_WEIGHTS_PATH = Path(__file__).resolve().parent / "trained_weights.json"
 
 
 def _deterministic_int_matrix(
@@ -70,6 +73,8 @@ class QuantizedMLP:
     w2: tuple[tuple[int, ...], ...]  # [output_dim][hidden_dim] signed ints
     b2: tuple[int, ...]  # [output_dim] signed ints
     class_labels: tuple[str, ...]
+    test_accuracy: float | None = None
+    test_macro_f1: float | None = None
 
     @property
     def mac_complexity(self) -> int:
@@ -144,7 +149,8 @@ class QuantizedMLP:
         return logits, best_idx, self.class_labels[best_idx]
 
 
-def _build_registry() -> dict[str, QuantizedMLP]:
+def _build_genesis_models() -> dict[str, QuantizedMLP]:
+    """Genesis v1.0 deterministic models archived for historical on-chain receipt replay."""
     models = [
         QuantizedMLP(
             model_id="credit-risk-v1",
@@ -207,13 +213,53 @@ def _build_registry() -> dict[str, QuantizedMLP]:
     return {m.model_id: m for m in models}
 
 
-MODEL_REGISTRY: dict[str, QuantizedMLP] = _build_registry()
+def _load_qat_trained_registry() -> dict[str, QuantizedMLP]:
+    """Load real QAT-trained INT8 weights from `trained_weights.json`, falling back to genesis."""
+    genesis = _build_genesis_models()
+    if not TRAINED_WEIGHTS_PATH.exists():
+        return genesis
+    raw = json.loads(TRAINED_WEIGHTS_PATH.read_text(encoding="utf-8"))
+    out: dict[str, QuantizedMLP] = {}
+    for mid, d in raw.items():
+        out[mid] = QuantizedMLP(
+            model_id=str(d["model_id"]),
+            domain=str(d["domain"]),
+            description=str(d["description"]),
+            input_dim=int(d["input_dim"]),
+            hidden_dim=int(d["hidden_dim"]),
+            output_dim=int(d["output_dim"]),
+            w1=tuple(tuple(int(v) for v in row) for row in d["w1"]),
+            b1=tuple(int(v) for v in d["b1"]),
+            act_c2=int(d["act_c2"]),
+            act_c1=int(d["act_c1"]),
+            act_c0=int(d["act_c0"]),
+            w2=tuple(tuple(int(v) for v in row) for row in d["w2"]),
+            b2=tuple(int(v) for v in d["b2"]),
+            class_labels=tuple(str(c) for c in d["class_labels"]),
+            test_accuracy=float(d["test_accuracy"]) if d.get("test_accuracy") is not None else None,
+            test_macro_f1=float(d["test_macro_f1"]) if d.get("test_macro_f1") is not None else None,
+        )
+    return out
 
 
-def get_model(model_id: str) -> QuantizedMLP:
+_GENESIS_MODELS: dict[str, QuantizedMLP] = _build_genesis_models()
+MODEL_REGISTRY: dict[str, QuantizedMLP] = _load_qat_trained_registry()
+ARCHIVED_MODEL_BY_ROOT: dict[tuple[str, str], QuantizedMLP] = {
+    (m.model_id, m.model_root): m for m in _GENESIS_MODELS.values()
+}
+
+
+def get_model(model_id: str, *, model_root: str | None = None) -> QuantizedMLP:
+    """Return active QAT-trained model, or archived genesis model if matching a pinned historical root."""
     if model_id not in MODEL_REGISTRY:
         raise KeyError(f"Unknown model_id '{model_id}'. Available: {list(MODEL_REGISTRY)}")
-    return MODEL_REGISTRY[model_id]
+    active = MODEL_REGISTRY[model_id]
+    if model_root is None or model_root == active.model_root:
+        return active
+    archived = ARCHIVED_MODEL_BY_ROOT.get((model_id, model_root))
+    if archived is not None:
+        return archived
+    return active
 
 
 def list_models() -> list[QuantizedMLP]:

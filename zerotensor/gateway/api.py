@@ -114,6 +114,8 @@ def create_app() -> FastAPI:
                     "mac_complexity": m.mac_complexity,
                     "complexity_weight": m.complexity_weight,
                     "model_root": m.model_root,
+                    "test_accuracy": m.test_accuracy,
+                    "test_macro_f1": m.test_macro_f1,
                 }
                 for m in list_models()
             ],

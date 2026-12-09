@@ -1,0 +1,2206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZeroTensor — Interactive Verification Console | Bittensor Finney NetUID 699</title>
+  <meta name="description" content="ZeroTensor: Verifiable Zero-Knowledge ML Inference Subnet on Bittensor Finney Testnet (NetUID 699). Interactive 7-Attack Red-Team Simulator, Quantized ML Specs, and On-Chain Receipt Verifier." />
+  <style>
+    :root {
+      --bg-base: #0b1120;
+      --bg-surface: #0f172a;
+      --bg-card: #151f33;
+      --bg-elevated: #1e293b;
+      --border: #293548;
+      --border-bright: #3b4c68;
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --cyan: #38bdf8;
+      --cyan-dim: rgba(56, 189, 248, 0.14);
+      --emerald: #22c55e;
+      --emerald-dim: rgba(34, 197, 94, 0.14);
+      --amber: #f59e0b;
+      --amber-dim: rgba(245, 158, 11, 0.14);
+      --crimson: #ef4444;
+      --crimson-dim: rgba(239, 68, 68, 0.14);
+      --indigo: #818cf8;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 6px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+      --shadow-card: 0 10px 30px -12px rgba(2, 6, 23, 0.75);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse 80% 50% at 50% -15%, rgba(56, 189, 248, 0.14), transparent 65%),
+        radial-gradient(ellipse 55% 40% at 90% 10%, rgba(34, 197, 94, 0.08), transparent 60%),
+        var(--bg-base);
+    }
+
+    a {
+      color: var(--cyan);
+      text-decoration: none;
+      transition: color 0.15s ease, opacity 0.15s ease;
+    }
+
+    a:hover {
+      color: #7dd3fc;
+    }
+
+    code, pre, .mono {
+      font-family: var(--font-mono);
+    }
+
+    /* Sticky Top Nav */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      background: rgba(11, 17, 32, 0.86);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0.75rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-size: 1.05rem;
+      color: var(--text-primary);
+    }
+
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.25), rgba(34, 197, 94, 0.2));
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      color: var(--cyan);
+      font-weight: 800;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-links a {
+      color: var(--text-secondary);
+      font-size: 0.84rem;
+      font-weight: 500;
+      padding: 0.35rem 0.65rem;
+      border-radius: var(--radius-sm);
+    }
+
+    .nav-links a:hover {
+      color: var(--text-primary);
+      background: rgba(148, 163, 184, 0.1);
+    }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.3rem 0.7rem;
+      border-radius: 999px;
+      background: var(--emerald-dim);
+      border: 1px solid rgba(34, 197, 94, 0.38);
+      color: #86efac;
+      font-size: 0.78rem;
+      font-weight: 600;
+      font-family: var(--font-mono);
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+      70% { box-shadow: 0 0 0 7px rgba(34, 197, 94, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 1.75rem 1.25rem 4rem;
+    }
+
+    section {
+      margin-bottom: 3rem;
+      scroll-margin-top: 76px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1.15rem;
+      flex-wrap: wrap;
+    }
+
+    .section-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--cyan);
+      margin-bottom: 0.25rem;
+      font-weight: 700;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: clamp(1.35rem, 2.3vw, 1.75rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .section-subtitle {
+      margin: 0.35rem 0 0;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      max-width: 760px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 0.55rem 0.95rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border-bright);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover {
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+      color: #ffffff;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #0ea5e9);
+      border-color: #38bdf8;
+      color: #041322;
+      font-weight: 700;
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #0ea5e9, #38bdf8);
+      color: #020c17;
+    }
+
+    .btn-emerald {
+      background: rgba(34, 197, 94, 0.16);
+      border-color: rgba(34, 197, 94, 0.45);
+      color: #86efac;
+    }
+
+    .btn-emerald:hover {
+      background: rgba(34, 197, 94, 0.26);
+      border-color: var(--emerald);
+      color: #dcfce7;
+    }
+
+    .btn-sm {
+      padding: 0.32rem 0.65rem;
+      font-size: 0.76rem;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      font-family: var(--font-mono);
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .badge-cyan { background: var(--cyan-dim); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.32); }
+    .badge-emerald { background: var(--emerald-dim); color: #86efac; border-color: rgba(34, 197, 94, 0.32); }
+    .badge-amber { background: var(--amber-dim); color: #fcd34d; border-color: rgba(245, 158, 11, 0.32); }
+    .badge-crimson { background: var(--crimson-dim); color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
+    .badge-muted { background: rgba(148, 163, 184, 0.12); color: var(--text-secondary); border-color: var(--border); }
+
+    /* Cards & Panels */
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.35rem;
+      box-shadow: var(--shadow-card);
+    }
+
+    .subcard {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1rem;
+    }
+
+    /* Section 1: Hero & Live Finney Proof Banner */
+    .hero-banner {
+      background:
+        linear-gradient(180deg, rgba(15, 23, 42, 0.94), rgba(15, 23, 42, 0.98)),
+        linear-gradient(120deg, rgba(56, 189, 248, 0.2), rgba(34, 197, 94, 0.12));
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      border-radius: var(--radius-lg);
+      padding: 1.75rem;
+      box-shadow: 0 18px 45px -20px rgba(14, 165, 233, 0.35);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-banner::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--cyan), var(--emerald), var(--amber));
+    }
+
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.25rem;
+    }
+
+    .hero-title {
+      margin: 0.45rem 0 0.5rem;
+      font-size: clamp(1.75rem, 3.3vw, 2.45rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+    }
+
+    .hero-title span {
+      background: linear-gradient(90deg, #38bdf8, #4ade80);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-desc {
+      margin: 0;
+      color: var(--text-secondary);
+      font-size: 0.97rem;
+      max-width: 720px;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .proof-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 0.75rem;
+      margin-top: 1.15rem;
+    }
+
+    .proof-metric {
+      background: rgba(11, 17, 32, 0.72);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 0.8rem 0.95rem;
+    }
+
+    .proof-metric-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .proof-metric-value {
+      margin-top: 0.25rem;
+      font-size: 1rem;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      color: var(--text-primary);
+      word-break: break-all;
+    }
+
+    .proof-metric-sub {
+      margin-top: 0.18rem;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .flags-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid rgba(41, 53, 72, 0.8);
+    }
+
+    /* Section 2: Interactive Sybil + 7-Attack Simulator */
+    .sim-layout {
+      display: grid;
+      grid-template-columns: minmax(300px, 1fr) minmax(340px, 1.35fr);
+      gap: 1.25rem;
+      align-items: stretch;
+    }
+
+    @media (max-width: 900px) {
+      .sim-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .control-group {
+      margin-bottom: 1.15rem;
+    }
+
+    .control-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 0.35rem;
+    }
+
+    .control-label {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .control-value {
+      font-family: var(--font-mono);
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--cyan);
+      cursor: pointer;
+      height: 6px;
+      border-radius: 999px;
+    }
+
+    .preset-row {
+      display: flex;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+      margin-top: 0.5rem;
+    }
+
+    .preset-btn {
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      border-radius: var(--radius-sm);
+      padding: 0.28rem 0.6rem;
+      font-size: 0.75rem;
+      font-family: var(--font-mono);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .preset-btn:hover, .preset-btn.active {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: var(--cyan-dim);
+    }
+
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.65rem;
+      margin-top: 1rem;
+    }
+
+    .kpi-box {
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 0.75rem;
+    }
+
+    .kpi-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .kpi-val {
+      font-size: 1.45rem;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      margin-top: 0.15rem;
+      line-height: 1.15;
+    }
+
+    .formula-box {
+      margin-top: 0.9rem;
+      padding: 0.75rem 0.85rem;
+      background: rgba(11, 17, 32, 0.85);
+      border: 1px dashed var(--border-bright);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-mono);
+      font-size: 0.77rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .chart-wrap {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+    }
+
+    .chart-legend {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      margin-bottom: 0.5rem;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 3px;
+      border-radius: 2px;
+    }
+
+    /* 7-Attack Matrix */
+    .attack-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.75rem;
+      margin-top: 1.35rem;
+    }
+
+    .attack-card {
+      text-align: left;
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 0.9rem 0.95rem;
+      cursor: pointer;
+      color: inherit;
+      font-family: inherit;
+      transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+    }
+
+    .attack-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-bright);
+      background: #1a263e;
+    }
+
+    .attack-card.active {
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.08);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35);
+    }
+
+    .attack-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .attack-num {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .attack-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin: 0 0 0.3rem;
+    }
+
+    .attack-code {
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      color: #fca5a5;
+      word-break: break-word;
+    }
+
+    .attack-inspector {
+      margin-top: 1rem;
+      background: var(--bg-base);
+      border: 1px solid var(--border-bright);
+      border-radius: var(--radius-md);
+      padding: 1.15rem;
+    }
+
+    .inspector-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 1.1rem;
+      align-items: start;
+    }
+
+    @media (max-width: 820px) {
+      .inspector-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .gate-pipeline {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .gate-step {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+      padding: 0.5rem 0.75rem;
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+    }
+
+    .gate-step.pass {
+      border-color: rgba(34, 197, 94, 0.4);
+      background: rgba(34, 197, 94, 0.08);
+      color: #bbf7d0;
+    }
+
+    .gate-step.fail {
+      border-color: rgba(239, 68, 68, 0.65);
+      background: rgba(239, 68, 68, 0.14);
+      color: #fecaca;
+      font-weight: 700;
+    }
+
+    .gate-step.skip {
+      opacity: 0.45;
+      color: var(--text-muted);
+    }
+
+    /* Section 3: ML Model Cards & Crypto Specs */
+    .models-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 1rem;
+    }
+
+    .model-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      box-shadow: var(--shadow-card);
+    }
+
+    .model-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.75rem;
+    }
+
+    .model-id {
+      font-family: var(--font-mono);
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--cyan);
+      margin: 0;
+    }
+
+    .model-domain {
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      margin: 0.2rem 0 0;
+    }
+
+    .model-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.55rem;
+    }
+
+    .stat-tile {
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.55rem 0.7rem;
+    }
+
+    .stat-tile-label {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .stat-tile-val {
+      font-size: 0.95rem;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      color: var(--text-primary);
+      margin-top: 0.12rem;
+    }
+
+    .qat-slot {
+      background: rgba(56, 189, 248, 0.06);
+      border: 1px dashed rgba(56, 189, 248, 0.35);
+      border-radius: var(--radius-sm);
+      padding: 0.6rem 0.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.77rem;
+    }
+
+    .qat-slot.loaded {
+      border-style: solid;
+      border-color: rgba(34, 197, 94, 0.45);
+      background: rgba(34, 197, 94, 0.09);
+    }
+
+    .class-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+    }
+
+    .class-chip {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      padding: 0.15rem 0.45rem;
+      border-radius: 4px;
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+    }
+
+    .crypto-spec-bar {
+      margin-top: 1.1rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 0.75rem;
+    }
+
+    /* Section 4: Benchmarks & Interactive Receipt Verifier */
+    .benchmark-frame {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1rem;
+      box-shadow: var(--shadow-card);
+    }
+
+    .benchmark-img-wrap {
+      position: relative;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      cursor: zoom-in;
+    }
+
+    .benchmark-img-wrap img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .zoom-hint {
+      position: absolute;
+      right: 0.75rem;
+      bottom: 0.75rem;
+      background: rgba(11, 17, 32, 0.82);
+      border: 1px solid var(--border-bright);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      padding: 0.25rem 0.55rem;
+      border-radius: var(--radius-sm);
+    }
+
+    .tabs-bar {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.75rem;
+    }
+
+    .tab-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      border-radius: var(--radius-sm);
+      padding: 0.55rem 0.95rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .tab-btn:hover {
+      border-color: var(--border-bright);
+      color: var(--text-primary);
+    }
+
+    .tab-btn.active {
+      background: var(--cyan-dim);
+      border-color: var(--cyan);
+      color: #ffffff;
+    }
+
+    .receipt-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+      margin: 0.85rem 0;
+    }
+
+    .receipt-table th, .receipt-table td {
+      text-align: left;
+      padding: 0.6rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .receipt-table th {
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      background: rgba(11, 17, 32, 0.55);
+    }
+
+    .receipt-json {
+      background: #070c18;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.9rem;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: #cbd5e1;
+      overflow-x: auto;
+      max-height: 280px;
+      margin: 0.75rem 0 0;
+    }
+
+    .cli-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 0.75rem;
+      margin-top: 1.15rem;
+    }
+
+    .cli-card {
+      background: #070c18;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 0.75rem 0.9rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .cli-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .cli-cmd {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: #7dd3fc;
+      word-break: break-all;
+      margin: 0;
+    }
+
+    /* Section 5: Economics & Roadmap */
+    .econ-layout {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      gap: 1.25rem;
+    }
+
+    @media (max-width: 900px) {
+      .econ-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .split-bar {
+      display: flex;
+      height: 18px;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border-bright);
+      margin: 0.85rem 0 1rem;
+    }
+
+    .split-80 { width: 80%; background: linear-gradient(90deg, #16a34a, #22c55e); }
+    .split-15 { width: 15%; background: #38bdf8; }
+    .split-5 { width: 5%; background: #f59e0b; }
+
+    .roadmap-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1rem;
+      margin-top: 1.25rem;
+    }
+
+    .roadmap-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.2rem;
+      position: relative;
+    }
+
+    .roadmap-card.done {
+      border-color: rgba(34, 197, 94, 0.45);
+    }
+
+    .roadmap-card ul {
+      margin: 0.65rem 0 0;
+      padding-left: 1.1rem;
+      color: var(--text-secondary);
+      font-size: 0.86rem;
+    }
+
+    .roadmap-card li {
+      margin-bottom: 0.35rem;
+    }
+
+    /* Lightbox Modal */
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(2, 6, 23, 0.9);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      cursor: zoom-out;
+    }
+
+    .modal.open {
+      display: flex;
+    }
+
+    .modal img {
+      max-width: 96vw;
+      max-height: 92vh;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-bright);
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85);
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 1.75rem 1.25rem;
+      color: var(--text-muted);
+      font-size: 0.84rem;
+    }
+
+    .footer-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+  <!-- Sticky Navigation -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#proof-banner">
+        <span class="brand-mark">ZT</span>
+        <span>ZeroTensor</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#proof-banner">Finney NetUID 699</a>
+        <a href="#redteam-sim">Red-Team Simulator</a>
+        <a href="#models">ZK-ML Models</a>
+        <a href="#receipts">Benchmarks &amp; Receipts</a>
+        <a href="#economics">Alpha-Burn &amp; Roadmap</a>
+      </nav>
+      <span class="live-pill">
+        <span class="pulse-dot"></span>
+        FINNEY NETUID 699 · STARTED
+      </span>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- SECTION 1: LIVE FINNEY TESTNET NETUID 699 PROOF BANNER -->
+    <section id="proof-banner">
+      <div class="hero-banner">
+        <div class="hero-top">
+          <div>
+            <div style="display:flex;gap:0.45rem;flex-wrap:wrap;align-items:center;">
+              <span class="badge badge-cyan">Track 1 · Build a Subnet</span>
+              <span class="badge badge-emerald">Privacy &amp; Zero-Knowledge</span>
+              <span class="badge badge-muted">Bittensor SDK v11.3.8</span>
+            </div>
+            <h1 class="hero-title">ZeroTensor <span>Interactive Verification Console</span></h1>
+            <p class="hero-desc">
+              Verifiable Zero-Knowledge Machine Learning inference on Bittensor with <strong>zero trusted setup</strong>
+              (<code class="mono">secp256k1</code> Pedersen + Libra ZK-Sumcheck + Okamoto Square Sigma),
+              <strong>&lt; 2<sup>-248</sup></strong> soundness, <strong>0 bits leaked</strong>, and
+              <strong>100% bit-exact validator consensus</strong>.
+            </p>
+          </div>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="https://github.com/whycantiusemyname/zerotensor-subnet" target="_blank" rel="noopener noreferrer">
+              GitHub Repository ↗
+            </a>
+            <a class="btn btn-emerald" href="https://github.com/whycantiusemyname/zerotensor-subnet/releases/tag/v0.1.0" target="_blank" rel="noopener noreferrer">
+              1080p Demo Video (v0.1.0) ↗
+            </a>
+          </div>
+        </div>
+
+        <div class="proof-grid">
+          <div class="proof-metric">
+            <div class="proof-metric-label">Live Finney Testnet</div>
+            <div class="proof-metric-value" style="color:var(--emerald);">NetUID 699 · STARTED</div>
+            <div class="proof-metric-sub">Registered Block #8626125 · tempo=360</div>
+          </div>
+          <div class="proof-metric">
+            <div class="proof-metric-label">On-Chain Identity</div>
+            <div class="proof-metric-value" style="color:var(--cyan);">"ZeroTensor"</div>
+            <div class="proof-metric-sub">Extrinsic 8626126-0007</div>
+          </div>
+          <div class="proof-metric">
+            <div class="proof-metric-label">Live CRv3 Weight Commit</div>
+            <div class="proof-metric-value">commit_weights:8626230-0006</div>
+            <div class="proof-metric-sub">Replay diff: 0.0 (exact_bit_match: true)</div>
+          </div>
+          <div class="proof-metric">
+            <div class="proof-metric-label">Live Drand Quicknet Round</div>
+            <div class="proof-metric-value" style="color:var(--amber);">#34684608</div>
+            <div class="proof-metric-sub">Open Block #8626227 · 3 models in 45.35 ms</div>
+          </div>
+        </div>
+
+        <div class="flags-row">
+          <span class="badge badge-emerald">commit_reveal_weights_enabled=True</span>
+          <span class="badge badge-emerald">yuma3_enabled=True</span>
+          <span class="badge badge-cyan">soundness &lt; 2^-248</span>
+          <span class="badge badge-cyan">privacy: 0 bits leaked (HVZK)</span>
+          <span class="badge badge-amber">7/7 Red-Team Attacks: 0.0% Capture</span>
+          <span class="badge badge-muted">u16 Quantization: sum == 65535</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: INTERACTIVE 7-ATTACK RED-TEAM & SYBIL SIMULATOR -->
+    <section id="redteam-sim">
+      <div class="section-header">
+        <div>
+          <div class="section-eyebrow">Section 02 · Live Incentive &amp; Cryptographic Defense Simulator</div>
+          <h2 class="section-title">Interactive 7-Attack Red-Team &amp; Sybil Collapse Lab</h2>
+          <p class="section-subtitle">
+            Adjust Sybil split factor <code class="mono">m</code> and convexity <code class="mono">gamma</code> to compute real-time attacker reward share under ZeroTensor's
+            exact scoring equation <code class="mono">S_i = max(0, U_i - U_floor)^gamma</code>, then inspect all 7 red-team attack gates.
+          </p>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="sim-layout">
+          <!-- Controls & Live Math -->
+          <div class="subcard">
+            <div class="control-group">
+              <div class="control-header">
+                <label class="control-label" for="sybilSlider">Sybil Split Factor <code class="mono">m</code> (Hotkeys)</label>
+                <span class="control-value" id="sybilValLabel">8×</span>
+              </div>
+              <input id="sybilSlider" type="range" min="1" max="10" step="1" value="8" />
+              <div class="preset-row">
+                <button class="preset-btn" type="button" data-m="1">m=1 (Honest Solo)</button>
+                <button class="preset-btn" type="button" data-m="2">m=2</button>
+                <button class="preset-btn" type="button" data-m="4">m=4</button>
+                <button class="preset-btn active" type="button" data-m="8">m=8 (Collapse)</button>
+                <button class="preset-btn" type="button" data-m="10">m=10</button>
+              </div>
+            </div>
+
+            <div class="control-group" style="margin-bottom:0.75rem;">
+              <div class="control-header">
+                <label class="control-label" for="gammaSlider">Convexity Exponent <code class="mono">gamma</code></label>
+                <span class="control-value" id="gammaValLabel">2.0</span>
+              </div>
+              <input id="gammaSlider" type="range" min="1.0" max="2.5" step="0.1" value="2.0" />
+              <div class="preset-row">
+                <button class="preset-btn" type="button" data-gamma="1.0">gamma=1.0 (Linear)</button>
+                <button class="preset-btn active" type="button" data-gamma="2.0">gamma=2.0 (ZeroTensor)</button>
+                <button class="preset-btn" type="button" data-gamma="2.5">gamma=2.5 (Strict)</button>
+              </div>
+            </div>
+
+            <div class="kpi-strip">
+              <div class="kpi-box">
+                <div class="kpi-label">ZeroTensor Attacker Share</div>
+                <div class="kpi-val" id="kpiZtShare" style="color:var(--emerald);">0.0%</div>
+                <div class="proof-metric-sub" id="kpiZtDelta">-87.3pp vs solo m=1</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label">Naive Tie-Share (Vulnerable)</div>
+                <div class="kpi-val" id="kpiNaiveShare" style="color:var(--crimson);">88.9%</div>
+                <div class="proof-metric-sub" id="kpiNaiveFormula">m / (m + 1)</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label">Per-Sybil Utility vs Floor</div>
+                <div class="kpi-val" id="kpiSybilUtil" style="font-size:1.15rem;color:var(--amber);">0.98 &le; 1.50</div>
+                <div class="proof-metric-sub" id="kpiFloorStatus">Below U_floor -> 0 score</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label">Honest Competitor Share</div>
+                <div class="kpi-val" id="kpiHonestShare" style="font-size:1.15rem;color:var(--cyan);">100.0%</div>
+                <div class="proof-metric-sub" id="kpiU16Split">u16: 65535 / 65535</div>
+              </div>
+            </div>
+
+            <div class="formula-box" id="liveMathTrace"></div>
+          </div>
+
+          <!-- Inline SVG Live Comparison Chart -->
+          <div class="subcard chart-wrap">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.55rem;">
+                <strong style="font-size:0.95rem;">Live Sybil Reward Curve (Budget = 8 Tasks vs. Honest Peer = 4 Tasks)</strong>
+                <span class="badge badge-emerald" id="sybilVerdictBadge">SYBIL COLLAPSED (0.0%)</span>
+              </div>
+              <div class="chart-legend">
+                <span class="legend-item"><span class="legend-swatch" style="background:#ef4444;"></span>Naive Tie-Sharing (Vulnerable)</span>
+                <span class="legend-item"><span class="legend-swatch" style="background:#22c55e;"></span>ZeroTensor Convex (<span id="legendGamma">gamma=2.0</span>)</span>
+                <span class="legend-item"><span class="legend-swatch" style="background:#38bdf8;"></span>Selected m=<span id="legendM">8</span></span>
+              </div>
+            </div>
+            <svg id="sybilSvg" viewBox="0 0 600 300" width="100%" role="img" aria-label="Interactive Sybil attack share chart"></svg>
+            <div style="font-size:0.78rem;color:var(--text-muted);margin-top:0.4rem;">
+              Matches <code class="mono">scripts/redteam_benchmark.py</code> (<code class="mono">U_floor=1.5</code>, <code class="mono">eta_early=0.98</code>, <code class="mono">eta_succinct=1.0</code>):
+              at <code class="mono">gamma=2.0</code>, empirical capture drops from <strong style="color:var(--text-primary);">87.3%</strong> (m=1) &rarr; <strong style="color:var(--text-primary);">66.7%</strong> (m=2) &rarr; <strong style="color:var(--text-primary);">12.6%</strong> (m=4) &rarr; <strong style="color:var(--emerald);">0.0%</strong> (m&ge;6).
+            </div>
+          </div>
+        </div>
+
+        <!-- 7-Attack Interactive Cards -->
+        <div style="margin-top:1.6rem;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
+            <h3 style="margin:0;font-size:1.05rem;">7-Attack Cryptographic &amp; Consensus Red-Team Matrix</h3>
+            <span class="badge badge-muted">Click any attack card to inspect its verification gate</span>
+          </div>
+
+          <div class="attack-grid" id="attackGrid"></div>
+
+          <div class="attack-inspector" id="attackInspector" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: REAL QUANTIZED ML MODEL CARDS & CRYPTOGRAPHY SPECS -->
+    <section id="models">
+      <div class="section-header">
+        <div>
+          <div class="section-eyebrow">Section 03 · Real Enterprise ZK-ML Workloads</div>
+          <h2 class="section-title">Quantized ML Model Cards &amp; Cryptographic Specifications</h2>
+          <p class="section-subtitle">
+            2-layer quantized MLPs (<code class="mono">z1 = W1&middot;x + b1 &rarr; a1 = c2&middot;z1&sup2; + c1&middot;z1 + c0 &rarr; y = W2&middot;a1 + b2</code>)
+            evaluated identically over <code class="mono">F_n</code> with real multi-core CPU proving speedups and deterministic verification.
+          </p>
+        </div>
+        <span class="badge badge-cyan" id="qatHookStatus">Checking data/model_metrics.json...</span>
+      </div>
+
+      <div class="models-grid" id="modelsGrid"></div>
+
+      <div class="crypto-spec-bar">
+        <div class="subcard">
+          <div class="proof-metric-label">Commitment Scheme</div>
+          <div class="proof-metric-value" style="color:var(--cyan);">secp256k1 Pedersen</div>
+          <div class="proof-metric-sub">Zero trusted setup · NUMS H = HashToCurve("ZeroTensor::Pedersen::H::v1")</div>
+        </div>
+        <div class="subcard">
+          <div class="proof-metric-label">ZK Proof Stack</div>
+          <div class="proof-metric-value" style="color:var(--emerald);">Libra + Okamoto Sigma</div>
+          <div class="proof-metric-sub">Deg-2 Linear + Deg-3 Quadratic Sumcheck + O(1) Square Sigma + Schnorr</div>
+        </div>
+        <div class="subcard">
+          <div class="proof-metric-label">Cryptographic Soundness</div>
+          <div class="proof-metric-value" style="color:var(--amber);">&lt; 2<sup>-248</sup></div>
+          <div class="proof-metric-sub">Canonical centered logit gate defeats mod-N argmax forgery</div>
+        </div>
+        <div class="subcard">
+          <div class="proof-metric-label">Zero-Knowledge Privacy</div>
+          <div class="proof-metric-value" style="color:var(--emerald);">0 bits leaked (HVZK)</div>
+          <div class="proof-metric-sub">Private inputs x and hidden activations (z1, a1) stay strictly hidden</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: EMPIRICAL 4-PANEL BENCHMARK CHART & INTERACTIVE RECEIPT VERIFIER -->
+    <section id="receipts">
+      <div class="section-header">
+        <div>
+          <div class="section-eyebrow">Section 04 · Empirical Evidence &amp; Third-Party Replay</div>
+          <h2 class="section-title">4-Panel Benchmark Chart &amp; Interactive Receipt Verifier</h2>
+          <p class="section-subtitle">
+            Every benchmark and on-chain epoch receipt is reproducible offline with bit-exact <code class="mono">0.0</code> max absolute weight difference across hardware.
+          </p>
+        </div>
+      </div>
+
+      <!-- Benchmark Image -->
+      <div class="benchmark-frame" style="margin-bottom:1.25rem;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.75rem;">
+          <strong>Empirical Cryptography, Sybil Collapse, 7-Attack Red-Team &amp; UID 0 Burn Benchmarks</strong>
+          <span class="badge badge-muted">Generated by scripts/redteam_benchmark.py</span>
+        </div>
+        <div class="benchmark-img-wrap" id="benchmarkZoomTrigger" title="Click to expand full resolution">
+          <img src="./zerotensor_benchmarks.png" alt="ZeroTensor 4-panel empirical cryptography and anti-gaming benchmarks" loading="lazy" />
+          <span class="zoom-hint">Click to zoom</span>
+        </div>
+      </div>
+
+      <!-- Interactive Receipt Verifier -->
+      <div class="panel">
+        <div class="tabs-bar" role="tablist">
+          <button class="tab-btn active" type="button" role="tab" aria-selected="true" data-tab="finney">
+            <span class="pulse-dot" style="width:7px;height:7px;"></span>
+            Live Finney Testnet NetUID 699 Receipt
+          </button>
+          <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="localnet">
+            Docker Localnet 5-Neuron E2E Receipt
+          </button>
+        </div>
+
+        <div id="receiptContent"></div>
+
+        <!-- 30-Second Judge CLI Verification Commands -->
+        <div style="margin-top:1.35rem;padding-top:1.15rem;border-top:1px solid var(--border);">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
+            <strong style="font-size:0.95rem;">30-Second Judge CLI Verification Commands (1-Click Copy)</strong>
+            <span class="badge badge-emerald">21/21 pytest passing · 0.0 replay diff</span>
+          </div>
+          <div class="cli-grid" id="cliGrid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 5: ENTERPRISE ALPHA-BURN ECONOMICS & BITSTARTER ROADMAP -->
+    <section id="economics">
+      <div class="section-header">
+        <div>
+          <div class="section-eyebrow">Section 05 · Non-Emission Demand &amp; Path to Mainnet</div>
+          <h2 class="section-title">Enterprise Alpha-Burn Economics &amp; Bitstarter Mainnet Roadmap</h2>
+          <p class="section-subtitle">
+            Real external enterprise API fees (<code class="mono">POST /v1/prove</code>, <code class="mono">POST /v1/verify</code>) drive automated dTAO Subnet Alpha buyback-and-burn, protected on the downside by dynamic UID 0 emission burn.
+          </p>
+        </div>
+      </div>
+
+      <div class="econ-layout">
+        <!-- Alpha-Burn Revenue Flywheel -->
+        <div class="panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+            <h3 style="margin:0;font-size:1.05rem;">dTAO Alpha-Burn Revenue Routing</h3>
+            <span class="badge badge-emerald">FastAPI Gateway Live</span>
+          </div>
+          <div class="split-bar" aria-label="80% Alpha Burn, 15% Miner SLA Tips, 5% Circuit Maintenance">
+            <div class="split-80" title="80% Subnet Alpha Buyback &amp; Burn"></div>
+            <div class="split-15" title="15% Low-Latency Miner SLA Tips"></div>
+            <div class="split-5" title="5% Open-Source Circuit Maintenance"></div>
+          </div>
+          <div style="display:grid;gap:0.65rem;">
+            <div class="subcard" style="display:flex;justify-content:space-between;align-items:center;gap:1rem;">
+              <div>
+                <strong style="color:var(--emerald);">80% · Automated Subnet Alpha (&alpha;<sub>SN</sub>) Buyback &amp; Burn</strong>
+                <div style="font-size:0.82rem;color:var(--text-muted);">Non-emission external demand permanently retires Alpha credits per verified proof.</div>
+              </div>
+              <span class="badge badge-emerald">80%</span>
+            </div>
+            <div class="subcard" style="display:flex;justify-content:space-between;align-items:center;gap:1rem;">
+              <div>
+                <strong style="color:var(--cyan);">15% · Direct Low-Latency Miner SLA Priority Tips</strong>
+                <div style="font-size:0.82rem;color:var(--text-muted);">Rewards fastest SIMD / Rust / GPU provers serving synchronous enterprise SLAs.</div>
+              </div>
+              <span class="badge badge-cyan">15%</span>
+            </div>
+            <div class="subcard" style="display:flex;justify-content:space-between;align-items:center;gap:1rem;">
+              <div>
+                <strong style="color:var(--amber);">5% · Open-Source ZK Circuit &amp; Gateway Ops</strong>
+                <div style="font-size:0.82rem;color:var(--text-muted);">Funds ongoing circuit audits, model registry updates, and verifier tooling.</div>
+              </div>
+              <span class="badge badge-amber">5%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stagnation Burn Curve & Beachheads -->
+        <div class="panel" style="display:flex;flex-direction:column;justify-content:space-between;gap:1rem;">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.5rem;">
+              <h3 style="margin:0;font-size:1.05rem;">Dynamic UID 0 Burn Target (Stagnation Guard)</h3>
+              <span class="badge badge-crimson">0% Steady &rarr; 100% Idle Burn</span>
+            </div>
+            <svg id="burnSvg" viewBox="0 0 520 155" width="100%" role="img" aria-label="12-epoch dynamic UID 0 burn curve"></svg>
+            <div style="font-size:0.78rem;color:var(--text-muted);margin-top:0.35rem;">
+              Empirical 12-epoch trace: <strong>0% burn</strong> during active ramp/breakthrough (Ep 1–3, 11–12), automatic ramp to <strong>100% UID 0 burn</strong> when idle (Ep 9–10).
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:0.5rem;">
+            <div class="stat-tile">
+              <div class="stat-tile-label">Beachhead 1 (M1–6)</div>
+              <div class="stat-tile-val" style="font-size:0.8rem;color:var(--cyan);">DeFi Credit</div>
+              <div style="font-size:0.72rem;color:var(--text-muted);margin-top:0.15rem;">RWA &amp; lending vaults</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-tile-label">Beachhead 2 (M6–12)</div>
+              <div class="stat-tile-val" style="font-size:0.8rem;color:var(--emerald);">Agent Guards</div>
+              <div style="font-size:0.72rem;color:var(--text-muted);margin-top:0.15rem;">Autonomous trading</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-tile-label">Beachhead 3 (M12–24)</div>
+              <div class="stat-tile-val" style="font-size:0.8rem;color:var(--amber);">Healthcare PHI</div>
+              <div style="font-size:0.72rem;color:var(--text-muted);margin-top:0.15rem;">HIPAA/GDPR triage</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bitstarter Mainnet Roadmap -->
+      <div class="roadmap-grid">
+        <div class="roadmap-card done">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+            <span class="badge badge-emerald">Phase 1 · Complete</span>
+            <span class="mono" style="font-size:0.75rem;color:var(--text-muted);">Hackathon Sprint</span>
+          </div>
+          <h3 style="margin:0.65rem 0 0;font-size:1rem;">Live Finney Testnet &amp; Core ZK Stack</h3>
+          <ul>
+            <li><code class="mono">secp256k1</code> Pedersen + Libra ZK-Sumcheck + Okamoto Square Sigma</li>
+            <li>3 enterprise quantized ML workloads + FastAPI Alpha-Burn Gateway</li>
+            <li>Bittensor <code class="mono">v11.3.8</code> CRv3 + Yuma3 + Finney <strong>NetUID 699</strong> live commit</li>
+            <li>7-attack Red-Team suite (<code class="mono">0.0%</code> capture) &amp; 21/21 pytest suite</li>
+          </ul>
+        </div>
+        <div class="roadmap-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+            <span class="badge badge-cyan">Phase 2 · Next</span>
+            <span class="mono" style="font-size:0.75rem;color:var(--text-muted);">Q1 2027</span>
+          </div>
+          <h3 style="margin:0.65rem 0 0;font-size:1rem;">Finney Scale &amp; GPU Miner SDK</h3>
+          <ul>
+            <li>Continuous multi-validator CRv3 epochs on Finney Testnet</li>
+            <li>Rust / CUDA MSM-accelerated miner SDK (20&times;&ndash;100&times; proving speedup)</li>
+            <li>Onboard 3 DeFi confidential credit underwriting design partners</li>
+            <li>Public verifier dashboard &amp; continuous receipt telemetry</li>
+          </ul>
+        </div>
+        <div class="roadmap-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+            <span class="badge badge-amber">Phase 3 · Mainnet</span>
+            <span class="mono" style="font-size:0.75rem;color:var(--text-muted);">Q2 2027 · Bitstarter</span>
+          </div>
+          <h3 style="margin:0.65rem 0 0;font-size:1rem;">Bitstarter Mainnet &amp; EVM Precompile</h3>
+          <ul>
+            <li>Independent third-party cryptographic protocol &amp; circuit audit</li>
+            <li>Multi-layer Transformer &amp; Attention ZK circuit expansion</li>
+            <li>Subtensor EVM on-chain receipt verifier precompile integration</li>
+            <li>Bittensor Mainnet Subnet launch with live Alpha-Burn enterprise billing</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <div>
+        <strong style="color:var(--text-primary);">ZeroTensor</strong> · Track 1: Build a Subnet (2026 Bittensor Global Hackathon) · Finney Testnet <code class="mono">NetUID 699</code>
+      </div>
+      <div style="display:flex;gap:1rem;flex-wrap:wrap;">
+        <a href="https://github.com/whycantiusemyname/zerotensor-subnet" target="_blank" rel="noopener noreferrer">GitHub Repo</a>
+        <a href="https://github.com/whycantiusemyname/zerotensor-subnet/releases/tag/v0.1.0" target="_blank" rel="noopener noreferrer">Demo Video (v0.1.0)</a>
+        <a href="https://github.com/whycantiusemyname/zerotensor-subnet/blob/main/docs/INCENTIVE_MECHANISM.md" target="_blank" rel="noopener noreferrer">Incentive Proofs</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Full-Resolution Benchmark Lightbox -->
+  <div class="modal" id="imgModal" role="dialog" aria-modal="true" aria-label="Expanded benchmark chart">
+    <img src="./zerotensor_benchmarks.png" alt="ZeroTensor 4-panel empirical benchmarks full resolution" />
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* ================================================================
+       * 1. LIVE SYBIL & CONVEXITY SIMULATOR (Exact ZeroTensor Math)
+       * Matches scripts/redteam_benchmark.py:
+       *   budgetTasks = 8, honestTasks = 4, eta = 0.98, U_floor = 1.5
+       *   S_i = max(0, U_i - U_floor)^gamma
+       * ================================================================ */
+      const BUDGET_UTIL = 8 * 0.98;   // 7.84
+      const HONEST_UTIL = 4 * 0.98;   // 3.92
+      const U_FLOOR = 1.5;
+
+      const sybilSlider = document.getElementById("sybilSlider");
+      const gammaSlider = document.getElementById("gammaSlider");
+      const sybilValLabel = document.getElementById("sybilValLabel");
+      const gammaValLabel = document.getElementById("gammaValLabel");
+      const kpiZtShare = document.getElementById("kpiZtShare");
+      const kpiZtDelta = document.getElementById("kpiZtDelta");
+      const kpiNaiveShare = document.getElementById("kpiNaiveShare");
+      const kpiSybilUtil = document.getElementById("kpiSybilUtil");
+      const kpiFloorStatus = document.getElementById("kpiFloorStatus");
+      const kpiHonestShare = document.getElementById("kpiHonestShare");
+      const kpiU16Split = document.getElementById("kpiU16Split");
+      const liveMathTrace = document.getElementById("liveMathTrace");
+      const sybilVerdictBadge = document.getElementById("sybilVerdictBadge");
+      const legendGamma = document.getElementById("legendGamma");
+      const legendM = document.getElementById("legendM");
+      const sybilSvg = document.getElementById("sybilSvg");
+
+      function computeSybilPoint(m, gamma) {
+        const uSybil = BUDGET_UTIL / m;
+        const exSybil = Math.max(0, uSybil - U_FLOOR);
+        const exHonest = Math.max(0, HONEST_UTIL - U_FLOOR);
+        const sOneSybil = exSybil > 0 ? Math.pow(exSybil, gamma) : 0;
+        const sAtk = m * sOneSybil;
+        const sHonest = exHonest > 0 ? Math.pow(exHonest, gamma) : 0;
+        const total = sAtk + sHonest;
+        const ztShare = total > 0 ? (sAtk / total) * 100 : 0;
+        const naiveShare = (m / (m + 1)) * 100;
+        return { m, gamma, uSybil, exSybil, sOneSybil, sAtk, sHonest, ztShare, naiveShare };
+      }
+
+      function renderSybilSim() {
+        const m = parseInt(sybilSlider.value, 10);
+        const gamma = parseFloat(gammaSlider.value);
+
+        sybilValLabel.textContent = m + "×";
+        gammaValLabel.textContent = gamma.toFixed(1);
+        legendGamma.textContent = "gamma=" + gamma.toFixed(1);
+        legendM.textContent = String(m);
+
+        // Sync preset highlight states
+        document.querySelectorAll("[data-m]").forEach((btn) => {
+          btn.classList.toggle("active", parseInt(btn.dataset.m, 10) === m);
+        });
+        document.querySelectorAll("[data-gamma]").forEach((btn) => {
+          btn.classList.toggle("active", Math.abs(parseFloat(btn.dataset.gamma) - gamma) < 0.01);
+        });
+
+        const cur = computeSybilPoint(m, gamma);
+        const solo = computeSybilPoint(1, gamma);
+        const deltaPp = cur.ztShare - solo.ztShare;
+        const honestShare = 100 - cur.ztShare;
+        const honestU16 = Math.round((honestShare / 100) * 65535);
+        const atkU16 = 65535 - honestU16;
+
+        kpiZtShare.textContent = cur.ztShare.toFixed(1) + "%";
+        kpiZtShare.style.color = cur.ztShare <= 0.05 ? "var(--emerald)" : cur.ztShare < 30 ? "var(--cyan)" : "var(--amber)";
+        kpiZtDelta.textContent = (deltaPp >= 0 ? "+" : "") + deltaPp.toFixed(1) + "pp vs solo m=1 (" + solo.ztShare.toFixed(1) + "%)";
+
+        kpiNaiveShare.textContent = cur.naiveShare.toFixed(1) + "%";
+        kpiSybilUtil.textContent = cur.uSybil.toFixed(2) + (cur.uSybil <= U_FLOOR ? " <= " : " > ") + U_FLOOR.toFixed(2);
+        kpiSybilUtil.style.color = cur.uSybil <= U_FLOOR ? "var(--emerald)" : "var(--amber)";
+        kpiFloorStatus.textContent = cur.uSybil <= U_FLOOR ? "Below U_floor -> 0.00 score" : "Excess = " + cur.exSybil.toFixed(2) + " per hotkey";
+        kpiHonestShare.textContent = honestShare.toFixed(1) + "%";
+        kpiU16Split.textContent = "u16 honest=" + honestU16 + " · atk=" + atkU16;
+
+        if (cur.ztShare === 0) {
+          sybilVerdictBadge.className = "badge badge-emerald";
+          sybilVerdictBadge.textContent = "SYBIL COLLAPSED (0.0%)";
+        } else if (m === 1) {
+          sybilVerdictBadge.className = "badge badge-cyan";
+          sybilVerdictBadge.textContent = "HONEST SOLO BASELINE";
+        } else if (deltaPp < 0) {
+          sybilVerdictBadge.className = "badge badge-emerald";
+          sybilVerdictBadge.textContent = "SYBIL PENALIZED (" + deltaPp.toFixed(1) + "pp)";
+        } else {
+          sybilVerdictBadge.className = "badge badge-amber";
+          sybilVerdictBadge.textContent = "LINEAR REGIME";
+        }
+
+        liveMathTrace.innerHTML =
+          "U_sybil = 7.84 / " + m + " = <strong>" + cur.uSybil.toFixed(3) + "</strong> &nbsp;|&nbsp; " +
+          "S_atk = " + m + " * max(0, " + cur.uSybil.toFixed(2) + " - 1.50)^" + gamma.toFixed(1) + " = <strong>" + cur.sAtk.toFixed(3) + "</strong><br/>" +
+          "S_honest = (3.92 - 1.50)^" + gamma.toFixed(1) + " = <strong>" + cur.sHonest.toFixed(3) + "</strong> &nbsp;|&nbsp; " +
+          "Weight_atk = <strong>" + cur.ztShare.toFixed(2) + "%</strong> (u16: " + atkU16 + "/65535)";
+
+        // Render SVG Chart for m = 1..10
+        const W = 600, H = 300;
+        const padL = 48, padR = 24, padT = 20, padB = 38;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+        const xFor = (k) => padL + ((k - 1) / 9) * plotW;
+        const yFor = (pct) => padT + plotH - (pct / 100) * plotH;
+
+        const ptsNaive = [];
+        const ptsZt = [];
+        for (let k = 1; k <= 10; k++) {
+          const p = computeSybilPoint(k, gamma);
+          ptsNaive.push([xFor(k), yFor(p.naiveShare), p.naiveShare, k]);
+          ptsZt.push([xFor(k), yFor(p.ztShare), p.ztShare, k]);
+        }
+
+        const polyNaive = ptsNaive.map((p) => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
+        const polyZt = ptsZt.map((p) => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
+        const areaZt =
+          padL + "," + (padT + plotH) + " " +
+          polyZt + " " +
+          xFor(10).toFixed(1) + "," + (padT + plotH);
+
+        let gridLines = "";
+        [0, 25, 50, 75, 100].forEach((val) => {
+          const y = yFor(val);
+          gridLines +=
+            '<line x1="' + padL + '" y1="' + y + '" x2="' + (W - padR) + '" y2="' + y + '" stroke="#243247" stroke-width="1" />' +
+            '<text x="' + (padL - 8) + '" y="' + (y + 4) + '" text-anchor="end" fill="#94a3b8" font-size="11" font-family="ui-monospace,monospace">' + val + '%</text>';
+        });
+
+        let xTicks = "";
+        for (let k = 1; k <= 10; k++) {
+          const x = xFor(k);
+          const isSel = k === m;
+          xTicks +=
+            '<line x1="' + x + '" y1="' + padT + '" x2="' + x + '" y2="' + (padT + plotH) + '" stroke="' + (isSel ? "rgba(56,189,248,0.45)" : "#1b2638") + '" stroke-width="' + (isSel ? "1.6" : "1") + '" stroke-dasharray="' + (isSel ? "4,3" : "") + '" />' +
+            '<text x="' + x + '" y="' + (H - 12) + '" text-anchor="middle" fill="' + (isSel ? "#38bdf8" : "#94a3b8") + '" font-weight="' + (isSel ? "700" : "400") + '" font-size="11" font-family="ui-monospace,monospace">' + k + '×</text>';
+        }
+
+        const selNaive = ptsNaive[m - 1];
+        const selZt = ptsZt[m - 1];
+
+        let dots = "";
+        ptsNaive.forEach((p) => {
+          dots += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + (p[3] === m ? 5.5 : 3) + '" fill="#ef4444" stroke="#0b1120" stroke-width="1.5" />';
+        });
+        ptsZt.forEach((p) => {
+          dots += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + (p[3] === m ? 6 : 3.5) + '" fill="#22c55e" stroke="#0b1120" stroke-width="1.5" />';
+        });
+
+        // Callout labels for selected m
+        const ztLabelY = Math.max(padT + 14, Math.min(padT + plotH - 8, selZt[1] - 12));
+        const naiveLabelY = Math.max(padT + 14, selNaive[1] - 11);
+        const labelAnchor = m >= 9 ? "end" : "middle";
+        const labelDx = m >= 9 ? -6 : 0;
+
+        sybilSvg.innerHTML =
+          '<defs>' +
+            '<linearGradient id="ztFill" x1="0" y1="0" x2="0" y2="1">' +
+              '<stop offset="0%" stop-color="#22c55e" stop-opacity="0.28"/>' +
+              '<stop offset="100%" stop-color="#22c55e" stop-opacity="0.01"/>' +
+            '</linearGradient>' +
+          '</defs>' +
+          '<rect x="' + padL + '" y="' + padT + '" width="' + plotW + '" height="' + plotH + '" fill="#0b1120" rx="6" />' +
+          gridLines +
+          xTicks +
+          '<polygon points="' + areaZt + '" fill="url(#ztFill)" />' +
+          '<polyline points="' + polyNaive + '" fill="none" stroke="#ef4444" stroke-width="2.4" stroke-dasharray="6,4" />' +
+          '<polyline points="' + polyZt + '" fill="none" stroke="#22c55e" stroke-width="3" />' +
+          dots +
+          '<text x="' + (selNaive[0] + labelDx).toFixed(1) + '" y="' + naiveLabelY.toFixed(1) + '" text-anchor="' + labelAnchor + '" fill="#fca5a5" font-size="11.5" font-weight="700" font-family="ui-monospace,monospace">Naive ' + cur.naiveShare.toFixed(1) + '%</text>' +
+          '<text x="' + (selZt[0] + labelDx).toFixed(1) + '" y="' + ztLabelY.toFixed(1) + '" text-anchor="' + labelAnchor + '" fill="#86efac" font-size="12" font-weight="700" font-family="ui-monospace,monospace">ZT ' + cur.ztShare.toFixed(1) + '%</text>';
+      }
+
+      sybilSlider.addEventListener("input", renderSybilSim);
+      gammaSlider.addEventListener("input", renderSybilSim);
+      document.querySelectorAll("[data-m]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          sybilSlider.value = btn.dataset.m;
+          renderSybilSim();
+        });
+      });
+      document.querySelectorAll("[data-gamma]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          gammaSlider.value = btn.dataset.gamma;
+          renderSybilSim();
+        });
+      });
+      renderSybilSim();
+
+      /* ================================================================
+       * 2. 7-ATTACK RED-TEAM INTERACTIVE INSPECTOR
+       * ================================================================ */
+      const ATTACKS = [
+        {
+          id: "proof-copier",
+          num: "ATK-01",
+          name: "Proof Copier / Mempool Sniffer",
+          vector: "Steals an honest optimized miner's valid ZK proof batch and rewrites miner_hotkey to its own SS58 address.",
+          gate: "Hotkey-bound BLAKE2b-512 Fiat-Shamir transcript (netuid || epoch || drand || task_id || miner_hotkey || model_root) + Hard Integrity Gate",
+          reason: "layer2_sumcheck_failed",
+          status: "slashed_invalid_proof",
+          cooldown: "2 epochs (persisted)",
+          capture: "0.0%",
+          sourceRef: "zerotensor/ml/prover.py:392 · receipts/localnet_e2e_proof.json (UID 3)",
+          pipeline: [
+            { step: "1. Pre-parse Size & Bounds Gate", state: "pass", detail: "<= 64 KiB & task_count <= len(tasks)" },
+            { step: "2. On-Chain Batch Root Check", state: "pass", detail: "Re-signed commitment root matches" },
+            { step: "3. Fiat-Shamir Transcript Rebuild", state: "pass", detail: "Bound to attacker's expected hotkey" },
+            { step: "4. Layer 2 Linear ZK-Sumcheck", state: "fail", detail: "REJECT: layer2_sumcheck_failed (challenge mismatch)" },
+            { step: "5. Slash Ledger & Cooldown", state: "fail", detail: "weight=0.0000 · cooldown += 2 epochs" }
+          ]
+        },
+        {
+          id: "forged-logit",
+          num: "ATK-02",
+          name: "Forged Logit (+1 Tamper)",
+          vector: "Generates a genuine ZK proof, then alters a single public output logit (y[0] += 1) to bias classification.",
+          gate: "Layer 2 Libra ZK-Sumcheck (y = W2 @ a1 + b2) + Pedersen Commitment Binding on secp256k1 (< 2^-248 soundness)",
+          reason: "layer2_sumcheck_failed",
+          status: "slashed_invalid_proof",
+          cooldown: "2 epochs (persisted)",
+          capture: "0.0%",
+          sourceRef: "zerotensor/ml/prover.py:424 · receipts/localnet_e2e_proof.json (UID 4)",
+          pipeline: [
+            { step: "1. Canonical Centered Range Gate", state: "pass", detail: "-(N//2) <= y_j <= N//2" },
+            { step: "2. Transcript Absorbs Public Logits y", state: "pass", detail: "r_out challenge depends on tampered y" },
+            { step: "3. Layer 2 Libra ZK-Sumcheck", state: "fail", detail: "REJECT: layer2_sumcheck_failed (claim2 != W2 @ a1)" },
+            { step: "4. Quadratic Activation + Okamoto Sigma", state: "skip", detail: "Short-circuited on Layer 2 failure" },
+            { step: "5. Slash Ledger & Cooldown", state: "fail", detail: "weight=0.0000 · cooldown += 2 epochs" }
+          ]
+        },
+        {
+          id: "mod-n-argmax",
+          num: "ATK-03",
+          name: "Mod-N Argmax Forgery (P0-1 Audit Fix)",
+          vector: "Adds secp256k1 group order +N to a losing output logit: preserves y mod N across all ZK checks while hijacking Python argmax().",
+          gate: "Pre-transcript canonical centered field range gate enforcing -(N // 2) <= y_j <= (N // 2) on every output logit",
+          reason: "output_logit_out_of_range",
+          status: "slashed_invalid_proof",
+          cooldown: "2 epochs (persisted)",
+          capture: "0.0%",
+          sourceRef: "zerotensor/ml/prover.py:372 · tests/test_audit_regressions.py::test_p0_1",
+          pipeline: [
+            { step: "1. Proof Byte Cap & Dimensions", state: "pass", detail: "Valid dimensions & <= 64 KiB" },
+            { step: "2. P0-1 Canonical Centered Range Gate", state: "fail", detail: "REJECT: output_logit_out_of_range (y[0] > N//2)" },
+            { step: "3. Layer 2 / Activation / Layer 1 ZK", state: "skip", detail: "Blocked before curve ops in O(1)" },
+            { step: "4. Slash Ledger & Cooldown", state: "fail", detail: "weight=0.0000 · cooldown += 2 epochs" }
+          ]
+        },
+        {
+          id: "precomp-lut",
+          num: "ATK-04",
+          name: "Precomputation / LUT Replay",
+          vector: "Pre-computes proofs from an earlier epoch or submits a commitment before open_block trying to dodge Drand randomness.",
+          gate: "Deterministic Drand Quicknet round pinned to open_block timestamp + Subtensor block hash + strict [open_block, commit_cutoff_block] window",
+          reason: "context_binding_mismatch / commit_before_open_block",
+          status: "slashed_invalid_proof",
+          cooldown: "2 epochs (on replay)",
+          capture: "0.0%",
+          sourceRef: "zerotensor/incentive/scoring.py:231 · zerotensor/ml/prover.py:354",
+          pipeline: [
+            { step: "1. Drand Quicknet Beacon Pinning", state: "pass", detail: "Round derived from finalized open_block timestamp" },
+            { step: "2. Commit Window [open_block, cutoff]", state: "pass", detail: "Pre-open & late commits zeroed immediately" },
+            { step: "3. Strict Context Binding Check", state: "fail", detail: "REJECT: context_binding_mismatch (stale epoch/beacon)" },
+            { step: "4. Slash Ledger & Cooldown", state: "fail", detail: "weight=0.0000 · cooldown += 2 epochs" }
+          ]
+        },
+        {
+          id: "non-reveal",
+          num: "ATK-05",
+          name: "Selective Non-Reveal",
+          vector: "Commits 4 tasks on-chain via set_channel_commitment (zt1|...) to inflate early rank, then reveals only 1 proof.",
+          gate: "On-chain batch commitment root (zt1|epoch|task_count|total_bytes|batch_root) checked strictly against revealed proof count and BLAKE2b root",
+          reason: "non_reveal:1!=4",
+          status: "slashed_non_reveal",
+          cooldown: "2 epochs (persisted)",
+          capture: "0.0%",
+          sourceRef: "zerotensor/incentive/scoring.py:276",
+          pipeline: [
+            { step: "1. On-Chain Commitment Fetch", state: "pass", detail: "Pinned at commit_cutoff_block (task_count=4)" },
+            { step: "2. Revealed Proof Count Gate", state: "fail", detail: "REJECT: non_reveal:1!=4 (incomplete batch)" },
+            { step: "3. Batch Root & ZK Verification", state: "skip", detail: "Skipped — instant hard slash" },
+            { step: "4. Slash Ledger & Cooldown", state: "fail", detail: "weight=0.0000 · cooldown += 2 epochs" }
+          ]
+        },
+        {
+          id: "proof-bloat",
+          num: "ATK-06",
+          name: "Proof Bloat / Validator DoS",
+          vector: "Submits commitment claiming 9,999 tasks or padded >64 KiB proofs to exhaust validator memory and verification CPU.",
+          gate: "O(1) pre-parse hard cap (task_count <= len(tasks), bytes <= 64 KiB/proof) + succinctness multiplier eta_succinct in [0.85, 1.0]",
+          reason: "commitment_exceeds_epoch_bounds / proof_too_large",
+          status: "slashed_invalid_proof",
+          cooldown: "2 epochs (persisted)",
+          capture: "0.0%",
+          sourceRef: "zerotensor/incentive/scoring.py:255 · tests/test_audit_regressions.py::test_p0_2",
+          pipeline: [
+            { step: "1. P1-2 Pre-Parse O(1) Bounds Gate", state: "fail", detail: "REJECT: commitment_exceeds_epoch_bounds (9999 > len(tasks))" },
+            { step: "2. JSON Deserialization & Curve Ops", state: "skip", detail: "Zero wasted validator CPU/RAM" },
+            { step: "3. Succinctness Multiplier", state: "skip", detail: "Valid proofs > 12 KB penalized down to 0.85×" },
+            { step: "4. Slash Ledger & Cooldown", state: "fail", detail: "weight=0.0000 · cooldown += 2 epochs" }
+          ]
+        },
+        {
+          id: "stale-validator",
+          num: "ATK-07",
+          name: "Stale Weight-Copying Validator",
+          vector: "Lazy validator skips ZK proof verification and copies the previous epoch's revealed consensus weights.",
+          gate: "On-chain CRv3 (commit_reveal_weights_enabled=True) + Yuma3 (yuma3_enabled=True) + offline deterministic zerotensor verify-receipt",
+          reason: "Yuma3 lagged bond dilution under CRv3",
+          status: "roi_penalized (-49.77%)",
+          cooldown: "Continuous dividend erosion",
+          capture: "0.0% consensus drift",
+          sourceRef: "scripts/redteam_benchmark.py:214 · assets/redteam_metrics.json",
+          pipeline: [
+            { step: "1. CRv3 Encrypted Weight Commit", state: "pass", detail: "Current epoch honest weights hidden via Drand timelock" },
+            { step: "2. Copier Submits Lagged Vector (Ep t-1)", state: "fail", detail: "Out-of-phase with fresh Drand epoch miner scores" },
+            { step: "3. Yuma3 Bond Clipping & Dividends", state: "fail", detail: "Copier div/stake=0.5737 vs Honest=1.1421 (-49.77% ROI)" },
+            { step: "4. Offline Receipt Auditability", state: "pass", detail: "Third parties prove 0.0 max_abs_weight_diff" }
+          ]
+        }
+      ];
+
+      const attackGrid = document.getElementById("attackGrid");
+      const attackInspector = document.getElementById("attackInspector");
+      let selectedAttackId = ATTACKS[0].id;
+
+      function renderAttackMatrix() {
+        attackGrid.innerHTML = ATTACKS.map((atk) => {
+          const active = atk.id === selectedAttackId ? " active" : "";
+          return (
+            '<button type="button" class="attack-card' + active + '" data-attack-id="' + atk.id + '">' +
+              '<div class="attack-card-top">' +
+                '<span class="attack-num">' + atk.num + '</span>' +
+                '<span class="badge badge-crimson">' + atk.capture + '</span>' +
+              '</div>' +
+              '<div class="attack-title">' + atk.name + '</div>' +
+              '<div class="attack-code">' + atk.reason + '</div>' +
+            '</button>'
+          );
+        }).join("");
+
+        attackGrid.querySelectorAll("[data-attack-id]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            selectedAttackId = btn.dataset.attackId;
+            renderAttackMatrix();
+          });
+        });
+
+        const atk = ATTACKS.find((a) => a.id === selectedAttackId) || ATTACKS[0];
+        attackInspector.innerHTML =
+          '<div class="inspector-grid">' +
+            '<div>' +
+              '<div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.55rem;">' +
+                '<span class="badge badge-cyan">' + atk.num + '</span>' +
+                '<strong style="font-size:1.05rem;">' + atk.name + '</strong>' +
+                '<span class="badge badge-crimson">' + atk.status + '</span>' +
+              '</div>' +
+              '<p style="margin:0 0 0.75rem;font-size:0.88rem;color:var(--text-secondary);"><strong>Attack Vector:</strong> ' + atk.vector + '</p>' +
+              '<p style="margin:0 0 0.85rem;font-size:0.88rem;color:var(--text-secondary);"><strong>Cryptographic Gate:</strong> ' + atk.gate + '</p>' +
+              '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:0.55rem;">' +
+                '<div class="stat-tile"><div class="stat-tile-label">Exact Rejection Reason</div><div class="stat-tile-val" style="font-size:0.78rem;color:#fca5a5;word-break:break-word;">' + atk.reason + '</div></div>' +
+                '<div class="stat-tile"><div class="stat-tile-label">Slash / Penalty</div><div class="stat-tile-val" style="font-size:0.84rem;color:var(--amber);">' + atk.cooldown + '</div></div>' +
+                '<div class="stat-tile"><div class="stat-tile-label">Empirical Capture</div><div class="stat-tile-val" style="font-size:0.9rem;color:var(--emerald);">' + atk.capture + '</div></div>' +
+              '</div>' +
+              '<div style="margin-top:0.65rem;font-family:var(--font-mono);font-size:0.73rem;color:var(--text-muted);">Codebase Ref: ' + atk.sourceRef + '</div>' +
+            '</div>' +
+            '<div>' +
+              '<div class="proof-metric-label" style="margin-bottom:0.5rem;">Deterministic Verifier Gate Trace</div>' +
+              '<div class="gate-pipeline">' +
+                atk.pipeline.map((p) =>
+                  '<div class="gate-step ' + p.state + '">' +
+                    '<span>' + p.step + '</span>' +
+                    '<span style="text-align:right;font-size:0.72rem;">' + p.detail + '</span>' +
+                  '</div>'
+                ).join("") +
+              '</div>' +
+            '</div>' +
+          '</div>';
+      }
+      renderAttackMatrix();
+
+      /* ================================================================
+       * 3. REAL QUANTIZED ML MODEL CARDS + data/model_metrics.json HOOK
+       * ================================================================ */
+      const MODELS = [
+        {
+          model_id: "credit-risk-v1",
+          domain: "DeFi Confidential Credit Underwriting",
+          dims: "16 → 16 → 4",
+          mac_gates: 368,
+          baseline_ms: 8.82,
+          optimized_ms: 3.26,
+          speedup: "2.70×",
+          verify_ms: 8.09,
+          proof_kb: "10.3 KB",
+          proof_bytes: 10271,
+          classes: ["TIER_AAA", "TIER_AA", "TIER_B", "REJECT"]
+        },
+        {
+          model_id: "clinical-triage-v1",
+          domain: "Confidential Healthcare Risk Triage",
+          dims: "32 → 32 → 4",
+          mac_gates: 1248,
+          baseline_ms: 11.42,
+          optimized_ms: 3.52,
+          speedup: "3.24×",
+          verify_ms: 12.75,
+          proof_kb: "14.8 KB",
+          proof_bytes: 14773,
+          classes: ["LOW_RISK", "OBSERVE", "PRIORITY", "CRITICAL"]
+        },
+        {
+          model_id: "agent-guard-v1",
+          domain: "Autonomous AI Agent Policy Guard",
+          dims: "32 → 64 → 8",
+          mac_gates: 2752,
+          baseline_ms: 17.43,
+          optimized_ms: 5.07,
+          speedup: "3.44×",
+          verify_ms: 18.92,
+          proof_kb: "20.1 KB",
+          proof_bytes: 20058,
+          classes: ["HOLD", "BUY_SMALL", "BUY_MED", "SELL_SMALL", "SELL_MED", "HEDGE", "REBALANCE", "HALT_RISK"]
+        }
+      ];
+
+      const modelsGrid = document.getElementById("modelsGrid");
+      const qatHookStatus = document.getElementById("qatHookStatus");
+
+      function formatAcc(raw) {
+        if (typeof raw !== "number" || Number.isNaN(raw)) return null;
+        const pct = raw <= 1.0 ? raw * 100 : raw;
+        return pct.toFixed(2) + "%";
+      }
+
+      function renderModelCards(qatMetricsMap) {
+        modelsGrid.innerHTML = MODELS.map((m) => {
+          const ext = qatMetricsMap && qatMetricsMap[m.model_id];
+          const accVal = ext
+            ? formatAcc(ext.test_accuracy_pct ?? ext.test_accuracy ?? ext.held_out_accuracy ?? ext.accuracy ?? ext.accuracy_pct)
+            : null;
+          const f1Raw = ext ? (ext.test_macro_f1_pct ?? ext.macro_f1) : null;
+          const f1Val = typeof f1Raw === "number" ? " · F1 " + formatAcc(f1Raw) : "";
+          const nTestLabel = ext && ext.n_test ? "n=" + Number(ext.n_test).toLocaleString() : null;
+          const datasetLabel = ext && (ext.dataset || ext.dataset_name) ? String(ext.dataset || ext.dataset_name) : nTestLabel;
+          const marginBits = ext && ext.field_overflow_margin_bits ? " · " + ext.field_overflow_margin_bits + "-bit margin" : "";
+
+          const qatHtml = accVal
+            ? '<div class="qat-slot loaded"><span>Held-Out QAT' + (datasetLabel ? ' (' + datasetLabel + ')' : '') + '</span><strong style="color:var(--emerald);">' + accVal + f1Val + marginBits + '</strong></div>'
+            : '<div class="qat-slot"><span style="color:var(--text-muted);">Held-Out QAT Accuracy</span><span style="color:var(--cyan);">Auto-loads data/model_metrics.json</span></div>';
+
+          return (
+            '<article class="model-card">' +
+              '<div class="model-card-header">' +
+                '<div>' +
+                  '<h3 class="model-id">' + m.model_id + '</h3>' +
+                  '<div class="model-domain">' + m.domain + '</div>' +
+                '</div>' +
+                '<span class="badge badge-cyan">' + m.dims + '</span>' +
+              '</div>' +
+              qatHtml +
+              '<div class="model-stats">' +
+                '<div class="stat-tile"><div class="stat-tile-label">Prover Speedup</div><div class="stat-tile-val" style="color:var(--emerald);">' + m.speedup + '</div><div class="proof-metric-sub">' + m.baseline_ms + ' &rarr; ' + m.optimized_ms + ' ms</div></div>' +
+                '<div class="stat-tile"><div class="stat-tile-label">CPU Verify Latency</div><div class="stat-tile-val" style="color:var(--cyan);">' + m.verify_ms + ' ms</div><div class="proof-metric-sub">100% deterministic F_n</div></div>' +
+                '<div class="stat-tile"><div class="stat-tile-label">Proof Size</div><div class="stat-tile-val">' + m.proof_kb + '</div><div class="proof-metric-sub">' + m.proof_bytes.toLocaleString() + ' bytes</div></div>' +
+                '<div class="stat-tile"><div class="stat-tile-label">Arithmetic Gates</div><div class="stat-tile-val">' + m.mac_gates.toLocaleString() + '</div><div class="proof-metric-sub">MAC + Deg-3 Quad Act</div></div>' +
+              '</div>' +
+              '<div>' +
+                '<div class="proof-metric-label" style="margin-bottom:0.35rem;">Output Classes</div>' +
+                '<div class="class-chips">' + m.classes.map((c) => '<span class="class-chip">' + c + '</span>').join("") + '</div>' +
+              '</div>' +
+            '</article>'
+          );
+        }).join("");
+      }
+
+      function normalizeQatPayload(payload) {
+        if (!payload || typeof payload !== "object") return null;
+        if (Array.isArray(payload)) {
+          const map = {};
+          payload.forEach((row) => { if (row && row.model_id) map[row.model_id] = row; });
+          return map;
+        }
+        if (Array.isArray(payload.models)) {
+          const map = {};
+          payload.models.forEach((row) => { if (row && row.model_id) map[row.model_id] = row; });
+          return map;
+        }
+        if (payload.models && typeof payload.models === "object") {
+          return payload.models;
+        }
+        return payload;
+      }
+
+      renderModelCards(null);
+      fetch("./data/model_metrics.json", { cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          const normalized = normalizeQatPayload(data);
+          if (normalized && Object.keys(normalized).length > 0) {
+            renderModelCards(normalized);
+            qatHookStatus.className = "badge badge-emerald";
+            qatHookStatus.textContent = "Live QAT Metrics Loaded (data/model_metrics.json)";
+          } else {
+            qatHookStatus.className = "badge badge-muted";
+            qatHookStatus.textContent = "QAT Hook Ready (data/model_metrics.json)";
+          }
+        })
+        .catch(() => {
+          qatHookStatus.className = "badge badge-muted";
+          qatHookStatus.textContent = "QAT Hook Ready (data/model_metrics.json)";
+        });
+
+      /* ================================================================
+       * 4. INTERACTIVE RECEIPT VERIFIER TABS + 1-CLICK CLI COPY
+       * ================================================================ */
+      const RECEIPTS = {
+        finney: {
+          title: "Live Bittensor Finney Testnet — NetUID 699",
+          badge: "VERIFIED_LIVE_FINNEY_TESTNET",
+          summary: [
+            ["Network / NetUID", "Finney Testnet (test) · NetUID 699 (STARTED)"],
+            ["Registered / Identity", "Block #8626125 · \"ZeroTensor\" (8626126-0007)"],
+            ["Open Block & Hash", "#8626227 · 0xf2b6b2b55666a166cc34403dc32bfc1e..."],
+            ["Drand Quicknet Round", "#34684608 (beacon 6f33f0ad7d1be760...)"],
+            ["On-Chain CRv3 Commit", "commit_weights:8626230-0006 (CRv3=True, Yuma3=True)"],
+            ["Receipt Replay Check", "exact_bit_match: true · max_abs_weight_diff: 0.0"]
+          ],
+          rows: [
+            {
+              uid: "UID 0",
+              role: "5Gx7E8Su2U...yXE5 (Subnet Owner / Prover)",
+              tasks: "3 / 3 (credit-risk, clinical-triage, agent-guard)",
+              status: "verified (45.35 ms total)",
+              weight: "100.00% (1.0000000)",
+              cls: "badge-emerald"
+            }
+          ],
+          json: {
+            status: "VERIFIED_LIVE_FINNEY_TESTNET",
+            network: "test",
+            bittensor_sdk: "11.3.8",
+            netuid: 699,
+            subnet_state: "SubnetLifecycleState.STARTED",
+            tempo: 360,
+            commit_reveal_weights_enabled: true,
+            yuma3_enabled: true,
+            registered_block: 8626125,
+            identity_extrinsic: "8626126-0007",
+            open_block: 8626227,
+            drand_source: "drand-quicknet",
+            drand_round: 34684608,
+            models_proved: ["credit-risk-v1", "clinical-triage-v1", "agent-guard-v1"],
+            prove_elapsed_ms: 45.35,
+            on_chain_commitment_payload: "zt1|1|3|45220|391699dcea4b5077d782178a65b39671649eae019e9ffcd33f9ee3d17dd70a7d",
+            on_chain_weight_tx: "commit_weights:8626230-0006",
+            weights_by_uid: { "0": 1.0 },
+            exact_bit_match: true,
+            max_abs_weight_diff: 0.0
+          }
+        },
+        localnet: {
+          title: "Docker subtensor-localnet — 5-Neuron Multi-Miner Adversarial E2E",
+          badge: "PASSED · 0.0% ATTACK CAPTURE",
+          summary: [
+            ["Environment", "ghcr.io/raofoundation/subtensor-localnet:devnet (SDK v11.3.8)"],
+            ["Subnet / Neurons", "NetUID 2 · 5 Registered Neurons (UID 0..4)"],
+            ["Channel Commitments", "4 on-chain set_channel_commitment txs (327-0002..330-0002)"],
+            ["On-Chain CRv3 Commit", "commit_weights:332-0002 (CRv3=True, Yuma3=True)"],
+            ["Honest Split", "UID 1 = 84.50% (55,376 u16) · UID 2 = 15.50% (10,159 u16)"],
+            ["Receipt Replay Check", "exact_bit_match: true · max_abs_weight_diff: 0.0"]
+          ],
+          rows: [
+            { uid: "UID 1", role: "honest_optimized_miner", tasks: "4 verified (U=3.9973)", status: "verified", weight: "84.50% (0.8449836)", cls: "badge-emerald" },
+            { uid: "UID 2", role: "honest_baseline_miner", tasks: "2 verified (U=1.9980)", status: "verified", weight: "15.50% (0.1550164)", cls: "badge-cyan" },
+            { uid: "UID 3", role: "adversary_proof_copier", tasks: "0 · layer2_sumcheck_failed", status: "slashed_invalid_proof", weight: "0.00% (0.0000000)", cls: "badge-crimson" },
+            { uid: "UID 4", role: "adversary_forged_logit", tasks: "0 · layer2_sumcheck_failed", status: "slashed_invalid_proof", weight: "0.00% (0.0000000)", cls: "badge-crimson" }
+          ],
+          json: {
+            status: "PASSED",
+            bittensor_sdk: "11.3.8",
+            netuid: 2,
+            commit_reveal_weights_enabled: true,
+            open_block: 325,
+            end_block: 337,
+            on_chain_commit_txs: { "1": "327-0002", "2": "328-0002", "3": "329-0003", "4": "330-0002" },
+            on_chain_weight_tx: "commit_weights:332-0002",
+            weights_by_uid: { "1": 0.8449836, "2": 0.1550164 },
+            slashed_uids: {
+              "3": "slashed_invalid_proof (layer2_sumcheck_failed)",
+              "4": "slashed_invalid_proof (layer2_sumcheck_failed)"
+            },
+            exact_bit_match: true,
+            max_abs_weight_diff: 0.0
+          }
+        }
+      };
+
+      const receiptContent = document.getElementById("receiptContent");
+      let activeReceiptTab = "finney";
+
+      function renderReceiptTab() {
+        const r = RECEIPTS[activeReceiptTab];
+        receiptContent.innerHTML =
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.85rem;">' +
+            '<strong style="font-size:1.02rem;">' + r.title + '</strong>' +
+            '<span class="badge badge-emerald">' + r.badge + '</span>' +
+          '</div>' +
+          '<div class="proof-grid" style="margin-top:0;">' +
+            r.summary.map((kv) =>
+              '<div class="proof-metric">' +
+                '<div class="proof-metric-label">' + kv[0] + '</div>' +
+                '<div class="proof-metric-value" style="font-size:0.84rem;">' + kv[1] + '</div>' +
+              '</div>'
+            ).join("") +
+          '</div>' +
+          '<div style="overflow-x:auto;">' +
+            '<table class="receipt-table">' +
+              '<thead><tr><th>UID</th><th>Role / Hotkey</th><th>Verified Work / Gate</th><th>Status</th><th>Deterministic Weight</th></tr></thead>' +
+              '<tbody>' +
+                r.rows.map((row) =>
+                  '<tr>' +
+                    '<td class="mono" style="font-weight:700;">' + row.uid + '</td>' +
+                    '<td class="mono" style="font-size:0.8rem;">' + row.role + '</td>' +
+                    '<td class="mono" style="font-size:0.79rem;color:var(--text-secondary);">' + row.tasks + '</td>' +
+                    '<td><span class="badge ' + row.cls + '">' + row.status + '</span></td>' +
+                    '<td class="mono" style="font-weight:700;">' + row.weight + '</td>' +
+                  '</tr>'
+                ).join("") +
+              '</tbody>' +
+            '</table>' +
+          '</div>' +
+          '<details>' +
+            '<summary style="cursor:pointer;font-family:var(--font-mono);font-size:0.8rem;color:var(--cyan);margin-top:0.25rem;">Inspect Verified JSON Receipt Payload</summary>' +
+            '<pre class="receipt-json">' + JSON.stringify(r.json, null, 2) + '</pre>' +
+          '</details>';
+      }
+
+      document.querySelectorAll("[data-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeReceiptTab = btn.dataset.tab;
+          document.querySelectorAll("[data-tab]").forEach((b) => {
+            const on = b.dataset.tab === activeReceiptTab;
+            b.classList.toggle("active", on);
+            b.setAttribute("aria-selected", String(on));
+          });
+          renderReceiptTab();
+        });
+      });
+      renderReceiptTab();
+
+      // 30-Second Judge CLI Commands
+      const CLI_COMMANDS = [
+        {
+          label: "Verify Live Finney NetUID 699 Receipt (0.0 diff)",
+          cmd: "zerotensor verify-receipt receipts/testnet_netuid_699_epoch_1.json"
+        },
+        {
+          label: "Verify Docker Localnet 5-Neuron Receipt (0.0 diff)",
+          cmd: "zerotensor verify-receipt receipts/localnet_e2e_epoch_1.json"
+        },
+        {
+          label: "Run Full Test Suite (21/21 + 6 Audit Regressions)",
+          cmd: "pytest -v"
+        },
+        {
+          label: "Live ZK-ML Proving & Proof-Copier Rejection Demo",
+          cmd: "zerotensor demo --model agent-guard-v1"
+        },
+        {
+          label: "Re-Run 7-Attack Red-Team Benchmark Suite",
+          cmd: "python scripts/redteam_benchmark.py"
+        },
+        {
+          label: "Launch Enterprise Alpha-Burn Gateway (FastAPI)",
+          cmd: "zerotensor gateway --host 127.0.0.1 --port 8080"
+        }
+      ];
+
+      const cliGrid = document.getElementById("cliGrid");
+      cliGrid.innerHTML = CLI_COMMANDS.map((item, idx) =>
+        '<div class="cli-card">' +
+          '<div class="cli-card-head">' +
+            '<span>' + item.label + '</span>' +
+            '<button class="btn btn-sm" type="button" data-copy-idx="' + idx + '">Copy</button>' +
+          '</div>' +
+          '<pre class="cli-cmd">$ ' + item.cmd + '</pre>' +
+        '</div>'
+      ).join("");
+
+      cliGrid.querySelectorAll("[data-copy-idx]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const cmd = CLI_COMMANDS[parseInt(btn.dataset.copyIdx, 10)].cmd;
+          const done = () => {
+            const prev = btn.textContent;
+            btn.textContent = "Copied!";
+            btn.classList.add("btn-emerald");
+            setTimeout(() => {
+              btn.textContent = prev;
+              btn.classList.remove("btn-emerald");
+            }, 1400);
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(cmd).then(done).catch(done);
+          } else {
+            const ta = document.createElement("textarea");
+            ta.value = cmd;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            document.body.removeChild(ta);
+            done();
+          }
+        });
+      });
+
+      /* ================================================================
+       * 5. DYNAMIC UID 0 BURN CURVE MINI SVG (From redteam_metrics.json)
+       * ================================================================ */
+      const BURN_EPOCHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+      const BURN_PCT = [0.0, 0.0, 0.0, 20.0, 33.52, 53.35, 75.45, 74.15, 100.0, 100.0, 0.0, 0.0];
+      const MINER_PCT = [100.0, 100.0, 100.0, 80.0, 66.48, 46.65, 24.55, 25.85, 0.0, 0.0, 100.0, 100.0];
+
+      (function renderBurnChart() {
+        const svg = document.getElementById("burnSvg");
+        const W = 520, H = 155, padL = 38, padR = 14, padT = 14, padB = 26;
+        const pW = W - padL - padR, pH = H - padT - padB;
+        const xFor = (i) => padL + (i / (BURN_EPOCHS.length - 1)) * pW;
+        const yFor = (v) => padT + pH - (v / 100) * pH;
+
+        const burnPts = BURN_PCT.map((v, i) => xFor(i).toFixed(1) + "," + yFor(v).toFixed(1)).join(" ");
+        const minerPts = MINER_PCT.map((v, i) => xFor(i).toFixed(1) + "," + yFor(v).toFixed(1)).join(" ");
+        const burnArea = padL + "," + (padT + pH) + " " + burnPts + " " + xFor(BURN_EPOCHS.length - 1).toFixed(1) + "," + (padT + pH);
+
+        let ticks = "";
+        [0, 50, 100].forEach((v) => {
+          const y = yFor(v);
+          ticks +=
+            '<line x1="' + padL + '" y1="' + y + '" x2="' + (W - padR) + '" y2="' + y + '" stroke="#223045" stroke-width="1" />' +
+            '<text x="' + (padL - 6) + '" y="' + (y + 3.5) + '" text-anchor="end" fill="#94a3b8" font-size="10" font-family="ui-monospace,monospace">' + v + '%</text>';
+        });
+        BURN_EPOCHS.forEach((ep, i) => {
+          ticks += '<text x="' + xFor(i).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="ui-monospace,monospace">E' + ep + '</text>';
+        });
+
+        svg.innerHTML =
+          '<rect x="' + padL + '" y="' + padT + '" width="' + pW + '" height="' + pH + '" fill="#0b1120" rx="5" />' +
+          ticks +
+          '<polygon points="' + burnArea + '" fill="rgba(239,68,68,0.28)" />' +
+          '<polyline points="' + burnPts + '" fill="none" stroke="#ef4444" stroke-width="2" />' +
+          '<polyline points="' + minerPts + '" fill="none" stroke="#38bdf8" stroke-width="2.2" />' +
+          '<text x="' + xFor(8.5).toFixed(1) + '" y="' + (padT + 14) + '" text-anchor="middle" fill="#fca5a5" font-size="10" font-weight="700" font-family="ui-monospace,monospace">100% Idle Burn</text>';
+      })();
+
+      /* ================================================================
+       * 6. BENCHMARK CHART LIGHTBOX
+       * ================================================================ */
+      const zoomTrigger = document.getElementById("benchmarkZoomTrigger");
+      const imgModal = document.getElementById("imgModal");
+      zoomTrigger.addEventListener("click", () => imgModal.classList.add("open"));
+      imgModal.addEventListener("click", () => imgModal.classList.remove("open"));
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") imgModal.classList.remove("open");
+      });
+    })();
+  </script>
+</body>
+</html>

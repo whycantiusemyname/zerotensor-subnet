@@ -354,7 +354,7 @@ def verify_inference(
         return _fail("context_binding_mismatch")
 
     try:
-        model = get_model(expected_ctx.model_id)
+        model = get_model(expected_ctx.model_id, model_root=proof.model_root)
     except KeyError:
         return _fail("unknown_model")
 
