@@ -1,0 +1,102 @@
+# ZeroTensor — Verifiable Zero-Knowledge ML Inference Subnet for Bittensor
+
+> **2026 Bittensor Global Hackathon (HackQuest × Bittensor) · Track 1: Build a Subnet**  
+> **Category**: *Privacy and Zero-Knowledge* (Uncontested — 0 of 12 existing Track 1 submissions)  
+> **Stack**: Bittensor SDK `v11.3.8` (`CRv3` Commit-Reveal Weights · `Yuma3` · On-Chain Channel Commitments) · `secp256k1` (`libsecp256k1`/`coincurve`) Pedersen Commitments · Libra ZK-Sumcheck · Okamoto Square Sigma Protocol · FastAPI Alpha-Burn Enterprise Gateway
+
+![ZeroTensor Empirical Cryptography & Anti-Gaming Benchmarks](assets/zerotensor_benchmarks.png)
+
+---
+
+## 1. What ZeroTensor Solves
+
+Regulated enterprises (DeFi credit underwriting, clinical diagnostics, autonomous AI agent policy guards) cannot send confidential inputs to untrusted plaintext AI miners, yet cannot trust centralized black-box APIs to run the exact committed neural network without silent model downgrade or output tampering.
+
+**ZeroTensor** turns **cryptographically verified private machine learning inference** into a Bittensor digital commodity:
+- **Zero Trusted Setup**: Hash-to-curve NUMS generator $H = \text{HashToCurve}(\texttt{"ZeroTensor::Pedersen::H::v1"})$ on `secp256k1`.
+- **True Honest-Verifier Zero-Knowledge (HVZK)**: Proves full 2-layer quantized neural network inference ($z_1 = W_1 x + b_1 \to a_1 = c_2 z_1^2 + c_1 z_1 + c_0 \to y = W_2 a_1 + b_2$) over $\mathbb{F}_n$ ($n \approx 2^{256}$) while leaking **0 bits** of private input $x$ or hidden activations $(z_1, a_1)$.
+- **Cryptographic Soundness $< 2^{-248}$**: Combines degree-2 linear Libra ZK-Sumcheck, degree-3 quadratic activation Libra ZK-Sumcheck + single $O(1)$ Okamoto Square Sigma Protocol, Schnorr zero-openings, and canonical centered logit range gates (preventing mod-$N$ `argmax` forgery).
+- **100% Bit-Exact Validator Consensus**: Verification uses pure deterministic integer modular arithmetic modulo $n$ and deterministic largest-remainder `u16` quantization (`sum == 65535`) — **zero cross-hardware floating-point drift**.
+
+---
+
+## 2. Anti-Gaming Incentive Mechanism (30% Judging Weight)
+
+Full formal proofs and threat model: [`docs/INCENTIVE_MECHANISM.md`](docs/INCENTIVE_MECHANISM.md) · Competitive analysis vs. all 12 Track 1 submissions: [`docs/COMPETITIVE_ANALYSIS.md`](docs/COMPETITIVE_ANALYSIS.md) · Commercialization pitch: [`PITCH.md`](PITCH.md).
+
+| Attack Vector | ZeroTensor Defense | Empirical Result |
+| :--- | :--- | :---: |
+| **Proof Copier / Mempool Sniffer** | Hotkey-bound BLAKE2b-512 Fiat-Shamir transcript (`netuid \|\| epoch \|\| drand \|\| task_id \|\| miner_hotkey`) + Hard Integrity Gate | **0.0% capture** + 2-epoch slash |
+| **Forged / Tampered Output Logit** | Libra ZK-Sumcheck + Okamoto Square Sigma + canonical centered logit gate ($-(n//2) \le y_j \le n//2$) | **0.0% capture** ($<2^{-248}$) + 2-epoch slash |
+| **Sybil Farm Split ($1\times \to 8\times$)** | Strictly convex super-linear score $S_i = \max(0, U_i - U_{\text{floor}})^{2.0}$ + hotkey binding | **87.3% → 0.0%** at 8× split (vs. 88.9% naive) |
+| **Precomputation / LUT** | Deterministic Drand Quicknet round pinned to `open_block` timestamp + Subtensor block hash | **0.0% capture** + 2-epoch slash |
+| **Selective Non-Reveal** | On-chain `set_channel_commitment` (`zt1\|...` 256-bit batch root) pinned at `commit_cutoff_block` | **0.0% capture** + 2-epoch slash |
+| **Proof Bloat / DoS** | Pre-parse hard cap (`64 KiB` / `task_count <= len(tasks)`) + succinctness multiplier $\eta_{\text{succinct}} \in [0.85, 1.0]$ | Rejected in $O(1)$ + 2-epoch slash |
+| **Lazy / Stale Weight Copier** | On-chain **CRv3 (`commit_reveal_weights_enabled=True`)** + `Yuma3` + offline `zerotensor verify-receipt` | **-49.8% validator ROI penalty** |
+| **Network Stagnation / Cartel** | Decaying standing champion ($\delta=0.95$) + automatic **UID 0 Burn Target** (0% on steady optimal, 100% when idle) | **0.0% steady → 100.0% idle burn** |
+
+---
+
+## 3. Empirical Cryptography & Localnet Verification Results
+
+### 3.1 Quantized ML Workloads (Real Multi-Core Proving vs. Deterministic CPU Verification)
+
+| Model ID | Enterprise Domain | Architecture | MAC Gates | Baseline Prover | Optimized Prover | Speedup | Verifier (CPU) | Proof Size |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `credit-risk-v1` | DeFi Confidential Credit | `16 → 16 → 4` | 368 | 8.82 ms | **3.26 ms** | **2.70×** | 8.09 ms | 10.3 KB |
+| `clinical-triage-v1` | Confidential Healthcare | `32 → 32 → 4` | 1,248 | 11.42 ms | **3.52 ms** | **3.24×** | 12.75 ms | 14.8 KB |
+| `agent-guard-v1` | AI Agent Policy Guard | `32 → 64 → 8` | 2,752 | 17.43 ms | **5.07 ms** | **3.44×** | 18.92 ms | 20.1 KB |
+
+### 3.2 Live Bittensor v11.3.8 `subtensor-localnet` End-to-End Proof
+
+Executed live against `ghcr.io/raofoundation/subtensor-localnet:devnet` (`receipts/localnet_e2e_proof.json` & `receipts/localnet_e2e_epoch_1.json`):
+- **Subnet Created**: NetUID `2` (extrinsic `26-0003`), on-chain identity `"ZeroTensor"` (`34-0002`), `commit_reveal_weights_enabled=True` (`47-0002`), `yuma3_enabled=True` (`52-0002`), `start_call` (`60-0002`).
+- **5 Registered Neurons (`UID 0..4`)** & **4 On-Chain `set_channel_commitment` Extrinsics** (`327-0002`..`330-0002`).
+- **Deterministic Scoring & CRv3 Weight Commit (`commit_weights:332-0002`)**:
+  - `UID 1` (`honest_optimized_miner`, 4 tasks): **`weight = 0.8449836`**
+  - `UID 2` (`honest_baseline_miner`, 2 tasks): **`weight = 0.1550164`**
+  - `UID 3` (`adversary_proof_copier`): **`slashed_invalid_proof` → `0.0000`**
+  - `UID 4` (`adversary_forged_logit`): **`slashed_invalid_proof` → `0.0000`**
+- **Third-Party Receipt Replay (`zerotensor verify-receipt receipts/localnet_e2e_epoch_1.json`)**: **`exact_bit_match: true`**, **`max_abs_weight_diff: 0.0`**.
+
+---
+
+## 4. Quickstart & 30-Second Verification
+
+```bash
+# 1. Install (Python 3.12 + uv recommended)
+uv venv .venv --python 3.12
+uv pip install --python .venv/bin/python -e ".[dev]"
+
+# 2. Run full test suite (21/21 passing, including 6 adversarial audit regressions)
+pytest -v
+
+# 3. Independently verify our live localnet epoch receipt bit-for-bit (0.0 weight diff!)
+zerotensor verify-receipt receipts/localnet_e2e_epoch_1.json
+
+# 4. Run live ZK-ML proving + Proof-Copier rejection demo
+zerotensor demo --model agent-guard-v1
+
+# 5. Re-run 7-attack Red-Team benchmark & regenerate charts
+python scripts/redteam_benchmark.py
+
+# 6. Run live Docker subtensor-localnet E2E test
+docker run -d --rm --name zt-localnet -p 9944:9944 -p 9945:9945 ghcr.io/raofoundation/subtensor-localnet:devnet
+python scripts/localnet_e2e.py ws://127.0.0.1:9944
+docker stop zt-localnet
+
+# 7. Launch Enterprise Alpha-Burn Proving Gateway (FastAPI)
+zerotensor gateway --host 127.0.0.1 --port 8080
+```
+
+---
+
+## 5. Finney Testnet Deployment (Track 1 Deliverable)
+
+```bash
+# Check tTAO balance & current lock_cost safely (never prints secrets!)
+python scripts/testnet_deploy.py --wallet-name <YOUR_TESTNET_WALLET> --dry-run
+
+# Register ZeroTensor on Bittensor Finney Testnet (exports receipts/testnet_netuid_<N>_proof.json)
+python scripts/testnet_deploy.py --wallet-name <YOUR_TESTNET_WALLET> --github-url <YOUR_PUBLIC_REPO_URL>
+```

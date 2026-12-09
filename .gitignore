@@ -1,16 +1,26 @@
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
+*.egg-info/
 .venv/
 venv/
+.pytest_cache/
+dist/
+build/
+
+# Secrets, wallets, keys (NEVER commit!)
 .env
-*.pt
-*.pth
-*.safetensors
-*.bin
-*.onnx
-*.zip
-*.tar.gz
-data/
-models/
-outputs/
-submissions/
+.env.*
+*.pem
+*.key
+wallets/
+.bittensor/
+coldkey*
+hotkey*
+*mnemonic*
+*seed*
+
+# Local runtime logs / temporary chain data
+*.log
+localnet_data/
+tmp/

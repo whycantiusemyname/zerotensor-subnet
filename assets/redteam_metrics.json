@@ -1,0 +1,151 @@
+{
+  "crypto_benchmarks": [
+    {
+      "model_id": "credit-risk-v1",
+      "dims": "16->16->4",
+      "mac_gates": 368,
+      "batch_size": 24,
+      "baseline_prove_ms": 8.82,
+      "optimized_prove_ms": 3.26,
+      "verify_ms": 8.09,
+      "proof_bytes": 10271,
+      "speedup": 2.7
+    },
+    {
+      "model_id": "clinical-triage-v1",
+      "dims": "32->32->4",
+      "mac_gates": 1248,
+      "batch_size": 24,
+      "baseline_prove_ms": 11.42,
+      "optimized_prove_ms": 3.52,
+      "verify_ms": 12.75,
+      "proof_bytes": 14773,
+      "speedup": 3.24
+    },
+    {
+      "model_id": "agent-guard-v1",
+      "dims": "32->64->8",
+      "mac_gates": 2752,
+      "batch_size": 24,
+      "baseline_prove_ms": 17.43,
+      "optimized_prove_ms": 5.07,
+      "verify_ms": 18.92,
+      "proof_bytes": 20058,
+      "speedup": 3.44
+    }
+  ],
+  "sybil_curve": {
+    "sybil_splits": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "zerotensor_capture_pct": [
+      87.28,
+      66.67,
+      12.63,
+      0.0
+    ],
+    "naive_tie_share_pct": [
+      50.0,
+      66.67,
+      80.0,
+      88.89
+    ]
+  },
+  "attack_matrix": {
+    "Honest Optimized": {
+      "weight_pct": 85.58,
+      "slashed": 0.0
+    },
+    "Honest Baseline": {
+      "weight_pct": 14.42,
+      "slashed": 0.0
+    },
+    "Proof Copier": {
+      "weight_pct": 0.0,
+      "slashed": 1.0
+    },
+    "Forged Logit": {
+      "weight_pct": 0.0,
+      "slashed": 1.0
+    },
+    "Precomp/Replay": {
+      "weight_pct": 0.0,
+      "slashed": 1.0
+    },
+    "Non-Revealer": {
+      "weight_pct": 0.0,
+      "slashed": 1.0
+    },
+    "Late Front-Run": {
+      "weight_pct": 0.0,
+      "slashed": 0.0
+    },
+    "Stale Val Copier": {
+      "honest_val_div_per_stake": 1.1421,
+      "copier_val_div_per_stake": 0.5737,
+      "roi_penalty_pct": 49.77
+    }
+  },
+  "stagnation_burn": {
+    "epochs": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "uid0_burn_pct": [
+      0.0,
+      0.0,
+      0.0,
+      20.0,
+      33.52,
+      53.35,
+      75.45,
+      74.15,
+      100.0,
+      100.0,
+      0.0,
+      0.0
+    ],
+    "miner_emission_pct": [
+      100.0,
+      100.0,
+      100.0,
+      80.0,
+      66.48,
+      46.65,
+      24.55,
+      25.85,
+      0.0,
+      0.0,
+      100.0,
+      100.0
+    ],
+    "standing_champion_utility": [
+      1.98,
+      2.97,
+      4.95,
+      4.702,
+      4.467,
+      4.244,
+      4.032,
+      3.83,
+      3.639,
+      3.457,
+      4.95,
+      5.94
+    ]
+  },
+  "chart_path": "/mnt/d/ContestWorkspace/bittensor-subnet-hack/assets/zerotensor_benchmarks.png"
+}

@@ -1,0 +1,70 @@
+{
+  "status": "PASSED",
+  "bittensor_sdk": "11.3.8",
+  "endpoint": "ws://127.0.0.1:9944",
+  "netuid": 2,
+  "commit_reveal_weights_enabled": true,
+  "start_block": 1,
+  "open_block": 325,
+  "end_block": 337,
+  "beacon_hex": "bff982f7c2f9d71210cca1a0a6f289120a44bec84955ab7b8ecb2bc75b048477",
+  "weights_by_uid": {
+    "1": 0.8449836,
+    "2": 0.1550164
+  },
+  "uid_roles": {
+    "0": "validator_owner_uid0_burn",
+    "1": "honest_optimized_miner",
+    "2": "honest_baseline_miner",
+    "3": "adversary_proof_copier",
+    "4": "adversary_forged_logit"
+  },
+  "on_chain_commit_txs": {
+    "1": "327-0002",
+    "2": "328-0002",
+    "3": "329-0003",
+    "4": "330-0002"
+  },
+  "reports": [
+    {
+      "uid": 1,
+      "status": "verified",
+      "verified_tasks": 4,
+      "utility": 3.997333,
+      "weight": 0.8449836,
+      "failure_reasons": []
+    },
+    {
+      "uid": 2,
+      "status": "verified",
+      "verified_tasks": 2,
+      "utility": 1.998,
+      "weight": 0.1550164,
+      "failure_reasons": []
+    },
+    {
+      "uid": 3,
+      "status": "slashed_invalid_proof",
+      "verified_tasks": 0,
+      "utility": 0.0,
+      "weight": 0.0,
+      "failure_reasons": [
+        "ep1-t00-c1a3ca7fed:layer2_sumcheck_failed"
+      ]
+    },
+    {
+      "uid": 4,
+      "status": "slashed_invalid_proof",
+      "verified_tasks": 0,
+      "utility": 0.0,
+      "weight": 0.0,
+      "failure_reasons": [
+        "ep1-t00-c1a3ca7fed:layer2_sumcheck_failed"
+      ]
+    }
+  ],
+  "on_chain_weight_tx": "commit_weights:332-0002",
+  "receipt_path": "/mnt/d/ContestWorkspace/bittensor-subnet-hack/receipts/localnet_e2e_epoch_1.json",
+  "receipt_replay_exact_match": true,
+  "receipt_replay_max_diff": 0.0
+}
