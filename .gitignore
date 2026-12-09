@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+*.pt
+*.pth
+*.safetensors
+*.bin
+*.onnx
+*.zip
+*.tar.gz
+data/
+models/
+outputs/
+submissions/
