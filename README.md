@@ -1,7 +1,8 @@
 # ZeroTensor — Verifiable Zero-Knowledge ML Inference Subnet for Bittensor
 
 > **2026 Bittensor Global Hackathon (HackQuest × Bittensor) · Track 1: Build a Subnet**  
-> **Live Bittensor Finney Testnet**: **`NetUID 699`** (`STARTED` · Registered block `#8626125` · On-chain identity `"ZeroTensor"` extrinsic `8626126-0007` · `commit_reveal_weights_enabled=True` · `yuma3_enabled=True`)  
+> **Live Bittensor Finney Testnet**: **`NetUID 699`** (`STARTED` · Registered block `#8626125` · On-chain identity `"ZeroTensor"` `8626126-0007` · Live CRv3 `commit_weights:8626230-0006` · `commit_reveal_weights_enabled=True` · `yuma3_enabled=True`)  
+> **Demo Video (1080p Narrated)**: [`v0.1.0 Release (zerotensor_demo.mp4)`](https://github.com/whycantiusemyname/zerotensor-subnet/releases/tag/v0.1.0)
 > **Category**: *Privacy and Zero-Knowledge* (Uncontested — 0 of 12 existing Track 1 submissions)  
 > **Stack**: Bittensor SDK `v11.3.8` (`CRv3` Commit-Reveal Weights · `Yuma3` · On-Chain Channel Commitments) · `secp256k1` (`libsecp256k1`/`coincurve`) Pedersen Commitments · Libra ZK-Sumcheck · Okamoto Square Sigma Protocol · FastAPI Alpha-Burn Enterprise Gateway
 
@@ -52,9 +53,10 @@ Full formal proofs and threat model: [`docs/INCENTIVE_MECHANISM.md`](docs/INCENT
 
 - **Subnet Registration**: **`NetUID 699`** on Bittensor Finney Testnet (`test`), registered at block `#8626125`, lifecycle state **`STARTED`**, `tempo = 360`, `commit_reveal_weights_enabled = True`, `yuma3_enabled = True` (`receipts/testnet_netuid_699_proof.json`).
 - **On-Chain Identity**: `"ZeroTensor"` anchored to `https://github.com/whycantiusemyname/zerotensor-subnet` (extrinsic `8626126-0007`).
-- **Live Drand Quicknet Epoch Proof (`receipts/testnet_netuid_699_epoch_1.json`)**:
-  - Live Finney Testnet block `#8626159` + live Drand Quicknet round `#34684336`;
-  - All 3 enterprise quantized ML workloads (`credit-risk-v1`, `clinical-triage-v1`, `agent-guard-v1`) proved in **47.74 ms** bound to live `NetUID 699` + UID 0 hotkey `5Gx7E8Su2Uhf8fCWV2axoAkEMY4KpLrtBW4sZsWasHWyjXE5`;
+- **Live Drand Quicknet + CRv3 `commit_weights` Epoch Proof (`receipts/testnet_netuid_699_epoch_1.json`)**:
+  - Live Finney Testnet block `#8626227` (`0xf2b6b2b55666...`) + live Drand Quicknet round `#34684608`;
+  - All 3 enterprise quantized ML workloads (`credit-risk-v1`, `clinical-triage-v1`, `agent-guard-v1`) proved in **45.35 ms** bound to live `NetUID 699` + UID 0 hotkey `5Gx7E8Su2Uhf8fCWV2axoAkEMY4KpLrtBW4sZsWasHWyjXE5`;
+  - **Live On-Chain CRv3 Weight Commit**: **`commit_weights:8626230-0006`**;
   - Third-party replay (`zerotensor verify-receipt receipts/testnet_netuid_699_epoch_1.json`): **`exact_bit_match: true`**, **`max_abs_weight_diff: 0.0`**.
 
 ### 3.3 Live Bittensor v11.3.8 `subtensor-localnet` Multi-Miner E2E Proof
