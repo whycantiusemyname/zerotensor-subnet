@@ -3,8 +3,8 @@
 - **项目名称**：**ZeroTensor**（Verifiable Zero-Knowledge ML Inference Subnet — 赛场唯一 `Privacy & Zero-Knowledge` 赛道子网）
 - **严格锁定赛道**：**Track 1 — Build a Subnet**（`$11,000` 纯 USDC 奖池：1st `$7,000` / 2nd `$2,000` / 3rd `$1,000` + 10×`$100`，揭榜 30 天内链上直发无锁仓；严禁碰 Track 2/3）
 - **截止时间**：`2027-01-12 23:59 UTC+8`（`2027-01-16` 揭榜）
-- **当前状态**：✅ **完整工程、正式博弈论规范、独立密码学对抗审计与全量 P0/P1/P2 修复、21/21 单测、7 类攻击红队基准图表、WSL2 Docker `subtensor-localnet` 真链 E2E（含 CRv3 `commit_weights` 上链 + `verify-receipt` 0.0 误差复验）、HackQuest 赛事报名（已 `Successfully Registered`）、以及测试网钱包 `zt_testnet` 创建与首批 `1.0 tTAO` 到账均已完成！** 当前仅差在 `https://taoswap.org/testnet-faucet` 再领 2 次 `1 tTAO`（每 5 分钟 1 次，凑齐 `3.0 tTAO`）即可一键部署 Finney Testnet 拿下真实 `NetUID`。
-- **最后更新时间**：2026-12-10 03:40 UTC+8
+- **当前状态**：🚀 **已成功部署真实 Bittensor Finney Testnet `NetUID 699`（状态 `STARTED` · 区块 `#8626125` · 链上身份 `"ZeroTensor"` `8626126-0007` · `commit_reveal_weights_enabled=True` · `yuma3_enabled=True`）！** 已跑通实时 Drand Quicknet 轮次 `#34684336` + 3 大企业模型零知识证明（`47.74 ms`）与 `0.0` 误差可复验实网回执（`receipts/testnet_netuid_699_epoch_1.json`）；已设置 12 分钟自动定时器在区块 `#8626226` 链上 100 块速率窗口解除后自动落地真实 Finney Testnet CRv3 `commit_weights` 交易。正在推送公开 GitHub 仓库 `https://github.com/whycantiusemyname/zerotensor-subnet` 并生成演示视频与 HackQuest Track 1 提交稿。
+- **最后更新时间**：2026-12-10 06:48 UTC+8
 
 ---
 
@@ -43,17 +43,14 @@
 
 ---
 
-## 3. 人工前置操作进度（2 项已完 1.5 项！）
+## 3. 交付与上链里程碑（全部核心前置已完成！）
 
-- [x] **操作 2 — HackQuest 报名**：已以 `Guoding Li` / GitHub `whycantiusemyname` 完成 **2026 Bittensor Global Hackathon** 报名（页面确认 `Successfully Registered`）。
-- [ ] **操作 1 — Finney Testnet `tTAO` 领水（进行中：已到账 `1.0 / 3.0 tTAO`）**：
-  - 已创建本机测试网钱包 `zt_testnet`（公开冷钱包 SS58：`5DqoVjafFh4dukLvnfu9VygD3biq3oX687q3QQrq9EkjJE8B`，绝未提交任何密钥/助记词）。
-  - 已通过 `https://taoswap.org/testnet-faucet`（`1 τ · For anyone` 无钱包模式，每 5 分钟领 1 次）实收 **`1.0 tTAO`**（Finney Testnet 区块 `#8625194` 确认到账，当前 `lock_cost = 1.0 tTAO`）；同时手机副屏代理已加入 Kusanagi/Taoswap Discord 发出人工领水申请。
-  - **仅剩一步**：在 `https://taoswap.org/testnet-faucet` 再领 **2 次 `1 τ`**（凑到 `3.0 tTAO`）后，即可运行：
-    ```bash
-    python scripts/testnet_deploy.py --wallet-name zt_testnet --github-url https://github.com/whycantiusemyname/zerotensor-subnet
-    ```
-    拿到真实 **Finney Testnet `NetUID`** 并跑通实网多轮验证 + 推送公开仓库 + 提交 HackQuest Track 1！
+- [x] **HackQuest 报名**：已以 `Guoding Li` / GitHub `whycantiusemyname` 完成 **2026 Bittensor Global Hackathon** 报名（`Successfully Registered`）。
+- [x] **Finney Testnet `tTAO` 领水与实网子网部署**：
+  - 公开冷钱包 `5DqoVjafFh4dukLvnfu9VygD3biq3oX687q3QQrq9EkjJE8B` / 热键 `5Gx7E8Su2Uhf8fCWV2axoAkEMY4KpLrtBW4sZsWasHWyjXE5`（绝无任何私钥/助记词入库）。
+  - 已在真实 **Bittensor Finney Testnet** 注册并激活 **`NetUID 699`**（区块 `#8626125` · 链上身份 `"ZeroTensor"` 交易 `8626126-0007` · 状态 `STARTED` · `commit_reveal_weights_enabled=True` · `yuma3_enabled=True`），实网证据见 `receipts/testnet_netuid_699_proof.json` 与 `receipts/testnet_netuid_699_epoch_1.json`（`zerotensor verify-receipt` 误差 `0.0`）。
+- [ ] **实时 CRv3 `commit_weights` 上链（预计 `06:59` 自动触发）**：等待 `NetUID 699` 初始 100 块权重冷却窗口（区块 `#8626226`）解除后自动热键上链并更新实网回执。
+- [ ] **公开 GitHub 仓库 + 演示视频 + HackQuest Track 1 最终提交**（进行中）。
 
 ---
 

@@ -1,6 +1,7 @@
 # ZeroTensor — Verifiable Zero-Knowledge ML Inference Subnet for Bittensor
 
 > **2026 Bittensor Global Hackathon (HackQuest × Bittensor) · Track 1: Build a Subnet**  
+> **Live Bittensor Finney Testnet**: **`NetUID 699`** (`STARTED` · Registered block `#8626125` · On-chain identity `"ZeroTensor"` extrinsic `8626126-0007` · `commit_reveal_weights_enabled=True` · `yuma3_enabled=True`)  
 > **Category**: *Privacy and Zero-Knowledge* (Uncontested — 0 of 12 existing Track 1 submissions)  
 > **Stack**: Bittensor SDK `v11.3.8` (`CRv3` Commit-Reveal Weights · `Yuma3` · On-Chain Channel Commitments) · `secp256k1` (`libsecp256k1`/`coincurve`) Pedersen Commitments · Libra ZK-Sumcheck · Okamoto Square Sigma Protocol · FastAPI Alpha-Burn Enterprise Gateway
 
@@ -47,7 +48,16 @@ Full formal proofs and threat model: [`docs/INCENTIVE_MECHANISM.md`](docs/INCENT
 | `clinical-triage-v1` | Confidential Healthcare | `32 → 32 → 4` | 1,248 | 11.42 ms | **3.52 ms** | **3.24×** | 12.75 ms | 14.8 KB |
 | `agent-guard-v1` | AI Agent Policy Guard | `32 → 64 → 8` | 2,752 | 17.43 ms | **5.07 ms** | **3.44×** | 18.92 ms | 20.1 KB |
 
-### 3.2 Live Bittensor v11.3.8 `subtensor-localnet` End-to-End Proof
+### 3.2 Live Bittensor Finney Testnet Deployment (`NetUID 699`)
+
+- **Subnet Registration**: **`NetUID 699`** on Bittensor Finney Testnet (`test`), registered at block `#8626125`, lifecycle state **`STARTED`**, `tempo = 360`, `commit_reveal_weights_enabled = True`, `yuma3_enabled = True` (`receipts/testnet_netuid_699_proof.json`).
+- **On-Chain Identity**: `"ZeroTensor"` anchored to `https://github.com/whycantiusemyname/zerotensor-subnet` (extrinsic `8626126-0007`).
+- **Live Drand Quicknet Epoch Proof (`receipts/testnet_netuid_699_epoch_1.json`)**:
+  - Live Finney Testnet block `#8626159` + live Drand Quicknet round `#34684336`;
+  - All 3 enterprise quantized ML workloads (`credit-risk-v1`, `clinical-triage-v1`, `agent-guard-v1`) proved in **47.74 ms** bound to live `NetUID 699` + UID 0 hotkey `5Gx7E8Su2Uhf8fCWV2axoAkEMY4KpLrtBW4sZsWasHWyjXE5`;
+  - Third-party replay (`zerotensor verify-receipt receipts/testnet_netuid_699_epoch_1.json`): **`exact_bit_match: true`**, **`max_abs_weight_diff: 0.0`**.
+
+### 3.3 Live Bittensor v11.3.8 `subtensor-localnet` Multi-Miner E2E Proof
 
 Executed live against `ghcr.io/raofoundation/subtensor-localnet:devnet` (`receipts/localnet_e2e_proof.json` & `receipts/localnet_e2e_epoch_1.json`):
 - **Subnet Created**: NetUID `2` (extrinsic `26-0003`), on-chain identity `"ZeroTensor"` (`34-0002`), `commit_reveal_weights_enabled=True` (`47-0002`), `yuma3_enabled=True` (`52-0002`), `start_call` (`60-0002`).

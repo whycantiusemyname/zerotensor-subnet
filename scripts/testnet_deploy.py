@@ -61,24 +61,33 @@ def _get_window_target_block(subtensor: bt.Subtensor) -> int | None:
         return None
 
 
-def _wait_for_registration_window(subtensor: bt.Subtensor) -> None:
-    """Wait until Finney Testnet's global NetworkRateLimit window opens (12s/block)."""
+def _wait_for_registration_window(subtensor: bt.Subtensor, network: str) -> bt.Subtensor:
+    """Wait until Finney Testnet's global NetworkRateLimit window opens, auto-reconnecting on WS drops."""
     target_block = _get_window_target_block(subtensor)
     if target_block is None:
-        return
+        return subtensor
     while True:
-        cur = subtensor.block
+        try:
+            cur = subtensor.block
+        except Exception as exc:
+            print(f"[window] RPC glitch ({exc!r}), reconnecting in 5s...", flush=True)
+            time.sleep(5.0)
+            try:
+                subtensor = bt.Subtensor(network=network)
+            except Exception as re_exc:
+                print(f"[window] Reconnect failed ({re_exc!r}), retrying in 5s...", flush=True)
+            continue
         rem = target_block - cur
         if rem <= 0:
             print(f"[window] Registration window OPEN at block #{cur}!", flush=True)
-            return
+            return subtensor
         est_s = rem * 12
         print(
             f"[window] Waiting for global NetworkRateLimit: block #{cur}/{target_block} "
             f"({rem} blocks, ~{est_s // 60}m {est_s % 60}s remaining)...",
             flush=True,
         )
-        time.sleep(min(20.0, max(3.0, est_s / 3.0)))
+        time.sleep(min(15.0, max(3.0, est_s / 3.0)))
 
 
 def main() -> int:
@@ -130,10 +139,16 @@ def main() -> int:
 
         matched_netuid: int | None = None
         for attempt in range(1, max(1, args.max_attempts) + 1):
-            _wait_for_registration_window(subtensor)
-            before = {s.netuid for s in subtensor.subnets.subnets()}
-            print(f"[register] Attempt {attempt}/{args.max_attempts}: broadcasting register_subnet...", flush=True)
-            reg_res = subtensor.execute_tool("register_subnet", {}, wallet)
+            subtensor = _wait_for_registration_window(subtensor, args.network)
+            try:
+                before = {s.netuid for s in subtensor.subnets.subnets()}
+                print(f"[register] Attempt {attempt}/{args.max_attempts}: broadcasting register_subnet...", flush=True)
+                reg_res = subtensor.execute_tool("register_subnet", {}, wallet)
+            except Exception as exc:
+                print(f"[register] Transient RPC error ({exc!r}), reconnecting & retrying in 5s...", flush=True)
+                time.sleep(5.0)
+                subtensor = bt.Subtensor(network=args.network)
+                continue
             if not getattr(reg_res, "success", True):
                 msg = str(reg_res)
                 if "rate limit" in msg.lower():

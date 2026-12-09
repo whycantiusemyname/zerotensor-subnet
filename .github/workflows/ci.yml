@@ -1,0 +1,38 @@
+name: ZeroTensor CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Install ZeroTensor & dev dependencies
+        run: |
+          uv venv .venv --python 3.12
+          uv pip install --python .venv/bin/python -e ".[dev]"
+
+      - name: Run full cryptographic, incentive & audit regression test suite
+        run: .venv/bin/pytest -v
+
+      - name: Verify live localnet & Finney Testnet NetUID 699 epoch receipts bit-for-bit (0.0 diff)
+        run: |
+          .venv/bin/zerotensor verify-receipt receipts/localnet_e2e_epoch_1.json
+          .venv/bin/zerotensor verify-receipt receipts/testnet_netuid_699_epoch_1.json
+
+      - name: Run live ZK-ML proving & proof-copier rejection demo
+        run: .venv/bin/zerotensor demo --model agent-guard-v1

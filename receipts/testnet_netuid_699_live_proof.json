@@ -1,0 +1,33 @@
+{
+  "status": "VERIFIED_LIVE_FINNEY_TESTNET",
+  "network": "test",
+  "bittensor_sdk": "11.3.8",
+  "netuid": 699,
+  "subnet_state": "SubnetLifecycleState.STARTED",
+  "tempo": 360,
+  "commit_reveal_weights_enabled": true,
+  "owner_coldkey_ss58": "5DqoVjafFh4dukLvnfu9VygD3biq3oX687q3QQrq9EkjJE8B",
+  "uid0_hotkey_ss58": "5Gx7E8Su2Uhf8fCWV2axoAkEMY4KpLrtBW4sZsWasHWyjXE5",
+  "open_block": 8626159,
+  "open_block_hash": "0xd2ea6a657b256e1800a233f77b0e0ab5008088409cd831eb22eb73811eb43a68",
+  "drand_source": "drand-quicknet",
+  "drand_round": 34684336,
+  "beacon_hex": "d396fef085060fd416c5502ffb84d6c19af3ed512f0eced16e25c88e3a493b0b",
+  "models_proved": [
+    "credit-risk-v1",
+    "clinical-triage-v1",
+    "agent-guard-v1"
+  ],
+  "prove_elapsed_ms": 47.74,
+  "on_chain_commitment_payload": "zt1|1|3|45221|fbc0c5860fa6e32922fba8016b7dde304356847ea71d34c1d4a200558d2e980c",
+  "on_chain_commitment_tx": null,
+  "on_chain_commitment_block": 8626160,
+  "on_chain_weight_tx": null,
+  "weight_tx_note": "commit_weights failed after retries: Weights on netuid 699 were last set 40 blocks ago; the rate limit is 100 blocks. Retry in ~60 blocks (~720s).",
+  "weights_by_uid": {
+    "0": 1.0
+  },
+  "receipt_path": "/mnt/d/ContestWorkspace/bittensor-subnet-hack/receipts/testnet_netuid_699_epoch_1.json",
+  "receipt_replay_exact_match": true,
+  "receipt_replay_max_diff": 0.0
+}
