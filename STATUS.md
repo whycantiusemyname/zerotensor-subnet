@@ -3,8 +3,8 @@
 - **项目名称**：**ZeroTensor**（Verifiable Zero-Knowledge ML Inference Subnet — 赛场唯一 `Privacy & Zero-Knowledge` 赛道子网）
 - **严格锁定赛道**：**Track 1 — Build a Subnet**（`$11,000` 纯 USDC 奖池：1st `$7,000` / 2nd `$2,000` / 3rd `$1,000` + 10×`$100`，揭榜 30 天内链上直发无锁仓；严禁碰 Track 2/3）
 - **截止时间**：`2027-01-12 23:59 UTC+8`（`2027-01-16` 揭榜）
-- **当前状态**：✅ **完整工程、正式博弈论规范、独立密码学对抗审计与全量 P0/P1/P2 修复、21/21 单测、7 类攻击红队基准图表、以及 WSL2 Docker `subtensor-localnet` 真链 E2E（含 CRv3 `commit_weights` 上链 + `verify-receipt` 0.0 误差复验）全部绿灯完成！** 等待用户完成 2 项人工前置操作后即可一键部署 Finney Testnet 并提交 HackQuest。
-- **最后更新时间**：2026-12-09 23:48 UTC+8
+- **当前状态**：✅ **完整工程、正式博弈论规范、独立密码学对抗审计与全量 P0/P1/P2 修复、21/21 单测、7 类攻击红队基准图表、WSL2 Docker `subtensor-localnet` 真链 E2E（含 CRv3 `commit_weights` 上链 + `verify-receipt` 0.0 误差复验）、HackQuest 赛事报名（已 `Successfully Registered`）、以及测试网钱包 `zt_testnet` 创建与首批 `1.0 tTAO` 到账均已完成！** 当前仅差在 `https://taoswap.org/testnet-faucet` 再领 2 次 `1 tTAO`（每 5 分钟 1 次，凑齐 `3.0 tTAO`）即可一键部署 Finney Testnet 拿下真实 `NetUID`。
+- **最后更新时间**：2026-12-10 03:40 UTC+8
 
 ---
 
@@ -43,30 +43,17 @@
 
 ---
 
-## 3. 需要用户本人手动完成的 2 项极简前置操作（唯一阻塞项）
+## 3. 人工前置操作进度（2 项已完 1.5 项！）
 
-> ⚠️ 出于安全与合规红线，以下 2 项涉及真人 Discord 领水与 HackQuest 账号/钱包登录，须由您本人操作；**切勿将任何助记词或私钥粘贴进聊天或 Git 仓库！**
-
-### 操作 1（最高优先级 — 尽早排队防 1 月初枯竭）：申请 Bittensor Testnet `tTAO`
-1. 在本机 WSL2 或终端先创建一个**仅供测试网使用的空冷热钱包**（使用 `btcli wallet create` 或 `btcli wallet new_coldkey --wallet.name zt_testnet` + `new_hotkey`），妥善离线保管助记词，仅复制公开的 **`coldkeypub` SS58 地址**（`5...` 开头）。
-2. 加入官方 **Bittensor Discord**（从 `https://docs.learnbittensor.org` 或 `https://bittensor.com` 进入），前往 **Testnet Faucet / Requests for Testnet TAO** 频道（也可留意 HackQuest 赛事 Telegram 群 `https://t.me/+duYu3Ym-dNIwMzFl` 中主办方定向发放的 Testnet TAO 表单），按置顶指引提交您的测试网公开 SS58 地址领取足够注册子网的 `tTAO`（建议预留 `> lock_cost + 5 tTAO` 用于注册子网 + 1 验证者 + 3~4 个测试矿工）。
-3. 领到 `tTAO` 后，运行本仓自带的安全检测与一键部署脚本即可拿到真实 **Testnet NetUID**：
-   ```bash
-   # 先 dry-run 查余额与当前 lock_cost（绝不打印任何密钥）
-   python scripts/testnet_deploy.py --wallet-name zt_testnet --dry-run
-   # 余额充足后一键部署并生成 receipts/testnet_netuid_<N>_proof.json
-   python scripts/testnet_deploy.py --wallet-name zt_testnet --github-url <您的公开GitHub仓库URL>
-   ```
-
-### 操作 2：HackQuest 赛事报名与最终交付准备（截止 `2027-01-12 23:59 UTC+8`）
-1. 登录 `https://www.hackquest.io/hackathons/2026-Bittensor-Global-Hackathon`，点击 **`Start Register`** 完成报名并**严格选择 Track 1: `Build a Subnet`**（同时可加官方 Telegram 群获取实时 Testnet 水龙头与评审公告）。
-2. 将本仓库推送至公开 GitHub 仓库（推送前可再核验 `git status` 确保无私钥/钱包文件）。
-3. 最终提交时需填报的 5 项官方交付物（本仓均已备齐模板/产物）：
-   - **Project Overview & Track Selection**：`ZeroTensor` — Track 1 (`Build a Subnet`)
-   - **GitHub Repository & Working Prototype**：您的公开 GitHub 链接（已含 `README.md`、完整代码、21/21 测试、本地链回执与红队图表）
-   - **Testnet Deployment (Track 1 必填)**：完成操作 1 后生成的真实 **Finney Testnet `NetUID`**（以及多轮验证后的链上回执 `receipts/testnet_netuid_<N>_epoch_*.json`）
-   - **Short Pitch**：直接使用本仓 `PITCH.md`
-   - **Demo Video**：录一段 2–3 分钟产品演示（展示 `zerotensor demo`、`zerotensor verify-receipt`、4 联红队图表、以及 Finney Testnet NetUID 链上权重查询），拿到 Testnet `NetUID` 后可由我帮您写逐秒口播脚本与录屏命令！
+- [x] **操作 2 — HackQuest 报名**：已以 `Guoding Li` / GitHub `whycantiusemyname` 完成 **2026 Bittensor Global Hackathon** 报名（页面确认 `Successfully Registered`）。
+- [ ] **操作 1 — Finney Testnet `tTAO` 领水（进行中：已到账 `1.0 / 3.0 tTAO`）**：
+  - 已创建本机测试网钱包 `zt_testnet`（公开冷钱包 SS58：`5DqoVjafFh4dukLvnfu9VygD3biq3oX687q3QQrq9EkjJE8B`，绝未提交任何密钥/助记词）。
+  - 已通过 `https://taoswap.org/testnet-faucet`（`1 τ · For anyone` 无钱包模式，每 5 分钟领 1 次）实收 **`1.0 tTAO`**（Finney Testnet 区块 `#8625194` 确认到账，当前 `lock_cost = 1.0 tTAO`）；同时手机副屏代理已加入 Kusanagi/Taoswap Discord 发出人工领水申请。
+  - **仅剩一步**：在 `https://taoswap.org/testnet-faucet` 再领 **2 次 `1 τ`**（凑到 `3.0 tTAO`）后，即可运行：
+    ```bash
+    python scripts/testnet_deploy.py --wallet-name zt_testnet --github-url https://github.com/whycantiusemyname/zerotensor-subnet
+    ```
+    拿到真实 **Finney Testnet `NetUID`** 并跑通实网多轮验证 + 推送公开仓库 + 提交 HackQuest Track 1！
 
 ---
 
