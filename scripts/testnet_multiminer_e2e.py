@@ -484,6 +484,11 @@ def main() -> int:
         help="If owner balance is slightly below current burn*N, unlock once and wait for NetUID burn decay",
     )
     parser.add_argument(
+        "--use-registered-miners",
+        action="store_true",
+        help="Run with the miners already registered on NetUID (requires zt_m1_opt, zt_m2_base, zt_m3_copier; includes zt_m4_forger if registered)",
+    )
+    parser.add_argument(
         "--dry-run",
         action="store_true",
         help="Print exact live budget & registration breakdown without unlocking or broadcasting",
@@ -518,13 +523,29 @@ def main() -> int:
         0.0 if current_stake_alpha >= args.validator_stake else float(args.validator_stake)
     )
 
-    # Inspect all 4 miner wallets (read-only during --dry-run)
+    # Determine active miner set (either all 4, or already-registered miners when --use-registered-miners)
+    active_specs: list[MinerSpec] = []
+    for spec in MINER_SPECS:
+        mw_probe = _load_or_create_miner_wallet(spec.wallet_name, create=False)
+        is_reg = bool(mw_probe is not None and mw_probe.hotkey.ss58_address in hk_to_uid)
+        if args.use_registered_miners and not is_reg:
+            continue
+        active_specs.append(spec)
+    if args.use_registered_miners:
+        active_names = {s.wallet_name for s in active_specs}
+        required = {"zt_m1_opt", "zt_m2_base", "zt_m3_copier"}
+        if not required.issubset(active_names):
+            raise RuntimeError(
+                f"--use-registered-miners requires {sorted(required)} registered on NetUID {args.netuid}; found {sorted(active_names)}"
+            )
+
+    # Inspect active miner wallets (read-only during --dry-run)
     target_reg_fund = round(burn_tao + args.fund_buffer, 6)
     miner_plan: list[dict[str, object]] = []
     unregistered_count = 0
     total_miner_transfers = 0.0
 
-    for spec in MINER_SPECS:
+    for spec in active_specs:
         mw = _load_or_create_miner_wallet(spec.wallet_name, create=False)
         if mw is None:
             exists_on_disk = False
@@ -613,9 +634,9 @@ def main() -> int:
         )
         return 1
 
-    # Ensure all 4 dedicated throwaway miner wallets exist under ~/.bittensor/wallets
+    # Ensure all active dedicated throwaway miner wallets exist under ~/.bittensor/wallets
     miner_wallets: dict[str, bt.Wallet] = {}
-    for spec in MINER_SPECS:
+    for spec in active_specs:
         mw = _load_or_create_miner_wallet(spec.wallet_name, create=True)
         assert mw is not None
         miner_wallets[spec.wallet_name] = mw
@@ -662,9 +683,9 @@ def main() -> int:
                 )
                 time.sleep(20.0)
 
-        # 1. Idempotent funding & burned_register for each unregistered miner on NetUID 699
+        # 1. Idempotent funding & burned_register for each unregistered active miner on NetUID 699
         setup_txs: dict[str, dict[str, str]] = {}
-        for spec in MINER_SPECS:
+        for spec in active_specs:
             mw = miner_wallets[spec.wallet_name]
             m_ck = mw.coldkeypub.ss58_address
             m_hk = mw.hotkey.ss58_address
@@ -759,7 +780,7 @@ def main() -> int:
         hk_to_uid = {n.hotkey: int(n.uid) for n in mg.neurons}
 
         uid_by_name: dict[str, int] = {}
-        for spec in MINER_SPECS:
+        for spec in active_specs:
             hk = miner_wallets[spec.wallet_name].hotkey.ss58_address
             if hk not in hk_to_uid:
                 raise RuntimeError(
@@ -767,14 +788,16 @@ def main() -> int:
                 )
             uid_by_name[spec.wallet_name] = hk_to_uid[hk]
 
+        has_forger = "zt_m4_forger" in uid_by_name
         uid_opt = uid_by_name["zt_m1_opt"]
         uid_base = uid_by_name["zt_m2_base"]
         uid_copier = uid_by_name["zt_m3_copier"]
-        uid_forger = uid_by_name["zt_m4_forger"]
+        uid_forger = uid_by_name.get("zt_m4_forger")
         print(
             f"[metagraph] NetUID {args.netuid} ready: validator_uid={validator_uid}, "
             f"zt_m1_opt=UID {uid_opt}, zt_m2_base=UID {uid_base}, "
-            f"zt_m3_copier=UID {uid_copier}, zt_m4_forger=UID {uid_forger}",
+            f"zt_m3_copier=UID {uid_copier}"
+            + (f", zt_m4_forger=UID {uid_forger}" if has_forger else " (3 live miners + 1 validator = 4 neurons)"),
             flush=True,
         )
 
@@ -824,11 +847,11 @@ def main() -> int:
         )
         print(f"[tasks] Generated 4 epoch-{args.epoch} tasks: {list(generated_models)}", flush=True)
 
-        # 5. Execute all 4 miners (2 honest + 2 adversaries)
+        # 5. Execute active miners (2 honest + 1 or 2 adversaries)
         w_opt = miner_wallets["zt_m1_opt"]
         w_base = miner_wallets["zt_m2_base"]
         w_copier = miner_wallets["zt_m3_copier"]
-        w_forger = miner_wallets["zt_m4_forger"]
+        w_forger = miner_wallets.get("zt_m4_forger")
 
         m_opt = ZeroTensorMiner(
             netuid=args.netuid,
@@ -846,14 +869,6 @@ def main() -> int:
             wallet=w_base,
             subtensor=session.client,
         )
-        m_forger = ZeroTensorMiner(
-            netuid=args.netuid,
-            hotkey_ss58=w_forger.hotkey.ss58_address,
-            mode="optimized",
-            max_workers=2,
-            wallet=w_forger,
-            subtensor=session.client,
-        )
 
         art_opt = m_opt.prove_epoch_tasks(beacon, tasks, max_tasks=4, commit_block=open_block + 1)
         print(
@@ -864,9 +879,6 @@ def main() -> int:
         print(
             f"[miner] zt_m2_base (UID {uid_base}) proved 2/4 tasks (baseline) in {art_base.elapsed_ms:.1f} ms",
             flush=True,
-        )
-        art_forger_raw = m_forger.prove_epoch_tasks(
-            beacon, tasks, max_tasks=2, commit_block=open_block + 3
         )
 
         # Adversary 1: zt_m3_copier steals zt_m1_opt's proofs and rewrites hotkey
@@ -894,46 +906,65 @@ def main() -> int:
             flush=True,
         )
 
-        # Adversary 2: zt_m4_forger tampers +1 on logit 0 of its first proof
-        forger_hk = w_forger.hotkey.ss58_address
-        forged_proofs = dict(art_forger_raw.proofs)
-        first_tid = next(iter(forged_proofs))
-        p0 = forged_proofs[first_tid]
-        forged_proofs[first_tid] = replace(
-            p0, output_logits=[p0.output_logits[0] + 1] + list(p0.output_logits[1:])
-        )
-        forger_comm = BatchCommitment(
-            version="zt1",
-            epoch=args.epoch,
-            task_count=len(forged_proofs),
-            total_proof_bytes=sum(len(p.to_bytes()) for p in forged_proofs.values()),
-            batch_root=compute_batch_root(
+        # Optional Adversary 2: zt_m4_forger tampers +1 on logit 0 of its first proof
+        forger_hk: str | None = None
+        forged_proofs = None
+        forger_comm = None
+        forger_comm_str: str | None = None
+        if has_forger and w_forger is not None:
+            m_forger = ZeroTensorMiner(
                 netuid=args.netuid,
+                hotkey_ss58=w_forger.hotkey.ss58_address,
+                mode="optimized",
+                max_workers=2,
+                wallet=w_forger,
+                subtensor=session.client,
+            )
+            art_forger_raw = m_forger.prove_epoch_tasks(
+                beacon, tasks, max_tasks=2, commit_block=open_block + 3
+            )
+            forger_hk = w_forger.hotkey.ss58_address
+            forged_proofs = dict(art_forger_raw.proofs)
+            first_tid = next(iter(forged_proofs))
+            p0 = forged_proofs[first_tid]
+            forged_proofs[first_tid] = replace(
+                p0, output_logits=[p0.output_logits[0] + 1] + list(p0.output_logits[1:])
+            )
+            forger_comm = BatchCommitment(
+                version="zt1",
                 epoch=args.epoch,
+                task_count=len(forged_proofs),
+                total_proof_bytes=sum(len(p.to_bytes()) for p in forged_proofs.values()),
+                batch_root=compute_batch_root(
+                    netuid=args.netuid,
+                    epoch=args.epoch,
+                    miner_hotkey=forger_hk,
+                    task_proof_digests=[(t, p.digest_hex()) for t, p in forged_proofs.items()],
+                ),
+                commit_block=open_block + 4,
                 miner_hotkey=forger_hk,
-                task_proof_digests=[(t, p.digest_hex()) for t, p in forged_proofs.items()],
-            ),
-            commit_block=open_block + 4,
-            miner_hotkey=forger_hk,
-        )
-        forger_comm_str = encode_commitment(forger_comm)
-        print(
-            f"[adversary] zt_m4_forger (UID {uid_forger}) tampered +1 on logit[0] of task {first_tid}",
-            flush=True,
-        )
+            )
+            forger_comm_str = encode_commitment(forger_comm)
+            print(
+                f"[adversary] zt_m4_forger (UID {uid_forger}) tampered +1 on logit[0] of task {first_tid}",
+                flush=True,
+            )
 
-        # 6. Broadcast REAL on-chain set_channel_commitment extrinsics for ALL 4 miners!
+        # 6. Broadcast REAL on-chain set_channel_commitment extrinsics for all active miners!
         commit_txs: dict[int, str] = {}
         commit_blocks: dict[int, int] = {}
         commit_payloads: dict[int, str] = {}
         expected_roots: dict[int, str] = {}
 
-        for name, wallet_m, c_str, root_hex in [
+        commit_plan = [
             ("zt_m1_opt", w_opt, art_opt.commitment_str, art_opt.commitment.batch_root),
             ("zt_m2_base", w_base, art_base.commitment_str, art_base.commitment.batch_root),
             ("zt_m3_copier", w_copier, copier_comm_str, copier_comm.batch_root),
-            ("zt_m4_forger", w_forger, forger_comm_str, forger_comm.batch_root),
-        ]:
+        ]
+        if has_forger and w_forger is not None and forger_comm_str is not None and forger_comm is not None:
+            commit_plan.append(("zt_m4_forger", w_forger, forger_comm_str, forger_comm.batch_root))
+
+        for name, wallet_m, c_str, root_hex in commit_plan:
             uid = uid_by_name[name]
             c_res = session.exec_tool(
                 "set_channel_commitment",
@@ -979,14 +1010,15 @@ def main() -> int:
             uid_opt: w_opt.hotkey.ss58_address,
             uid_base: w_base.hotkey.ss58_address,
             uid_copier: copier_hk,
-            uid_forger: forger_hk,
         }
         uid_to_proofs = {
             uid_opt: art_opt.proofs,
             uid_base: art_base.proofs,
             uid_copier: copied_proofs,
-            uid_forger: forged_proofs,
         }
+        if has_forger and uid_forger is not None and forger_hk is not None and forged_proofs is not None:
+            uid_to_hotkey[uid_forger] = forger_hk
+            uid_to_proofs[uid_forger] = forged_proofs
 
         fetched_commits = _fetch_verified_on_chain_commitments(
             session=session,
@@ -1040,12 +1072,13 @@ def main() -> int:
         assert output.weights_by_uid.get(uid_copier, 0.0) == 0.0, (
             f"Expected zt_m3_copier weight 0.0, got {output.weights_by_uid.get(uid_copier)}"
         )
-        assert reports_by_uid[uid_forger].status == "slashed_invalid_proof", (
-            f"Expected zt_m4_forger slashed_invalid_proof, got {reports_by_uid[uid_forger]}"
-        )
-        assert output.weights_by_uid.get(uid_forger, 0.0) == 0.0, (
-            f"Expected zt_m4_forger weight 0.0, got {output.weights_by_uid.get(uid_forger)}"
-        )
+        if has_forger and uid_forger is not None:
+            assert reports_by_uid[uid_forger].status == "slashed_invalid_proof", (
+                f"Expected zt_m4_forger slashed_invalid_proof, got {reports_by_uid[uid_forger]}"
+            )
+            assert output.weights_by_uid.get(uid_forger, 0.0) == 0.0, (
+                f"Expected zt_m4_forger weight 0.0, got {output.weights_by_uid.get(uid_forger)}"
+            )
 
         # 8. Wait automatically for 100-block weight rate limit (if active) & broadcast CRv3 commit_weights!
         cr_enabled = bool(
@@ -1112,13 +1145,21 @@ def main() -> int:
                 str(uid_opt): "honest_optimized_miner",
                 str(uid_base): "honest_baseline_miner",
                 str(uid_copier): "adversary_proof_copier",
-                str(uid_forger): "adversary_forged_logit",
+                **(
+                    {str(uid_forger): "adversary_forged_logit"}
+                    if has_forger and uid_forger is not None
+                    else {}
+                ),
             },
             "miner_hotkeys": {
                 "zt_m1_opt": {"uid": uid_opt, "hotkey": w_opt.hotkey.ss58_address},
                 "zt_m2_base": {"uid": uid_base, "hotkey": w_base.hotkey.ss58_address},
                 "zt_m3_copier": {"uid": uid_copier, "hotkey": copier_hk},
-                "zt_m4_forger": {"uid": uid_forger, "hotkey": forger_hk},
+                **(
+                    {"zt_m4_forger": {"uid": uid_forger, "hotkey": forger_hk}}
+                    if has_forger and uid_forger is not None and forger_hk is not None
+                    else {}
+                ),
             },
             "setup_txs": setup_txs,
             "validator_stake_tx": stake_tx,

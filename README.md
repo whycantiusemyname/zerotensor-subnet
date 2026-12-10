@@ -2,8 +2,8 @@
 
 > **2026 Bittensor Global Hackathon (HackQuest × Bittensor) · Track 1: Build a Subnet**  
 > **Live Interactive Verification Console**: [`https://whycantiusemyname.github.io/zerotensor-subnet/`](https://whycantiusemyname.github.io/zerotensor-subnet/)  
-> **Live Bittensor Finney Testnet**: **`NetUID 699`** (`STARTED` · Registered block `#8626125` · On-chain identity `"ZeroTensor"` `8626126-0007` · Live CRv3 `commit_weights:8626230-0006` · `commit_reveal_weights_enabled=True` · `yuma3_enabled=True`)  
-> **Demo Video (1080p Narrated)**: [`v0.1.0 Release (zerotensor_demo.mp4)`](https://github.com/whycantiusemyname/zerotensor-subnet/releases/tag/v0.1.0)
+> **Live Bittensor Finney Testnet**: **`NetUID 699`** (`STARTED` · 4 Live Neurons `UID 0..3` · Registered `#8626125` · Identity `"ZeroTensor"` `8626126-0007` · Multi-Miner CRv3 `commit_weights:8626581-0008` · `CRv3=True` · `Yuma3=True`)  
+> **Demo Video (1080p Narrated)**: [`v0.2.0 Release (zerotensor_demo.mp4)`](https://github.com/whycantiusemyname/zerotensor-subnet/releases/tag/v0.2.0)
 > **Category**: *Privacy and Zero-Knowledge* (Uncontested — 0 of 12 existing Track 1 submissions)  
 > **Stack**: Bittensor SDK `v11.3.8` (`CRv3` Commit-Reveal Weights · `Yuma3` · On-Chain Channel Commitments) · `secp256k1` (`libsecp256k1`/`coincurve`) Pedersen Commitments · Libra ZK-Sumcheck · Okamoto Square Sigma Protocol · QAT Quantized ML Models · FastAPI Alpha-Burn Enterprise Gateway
 
@@ -53,15 +53,21 @@ All three subnet workloads are trained with **Quantization-Aware Training (QAT)*
 | `clinical-triage-v1` | Confidential Healthcare | `32 → 32 → 4` | **90.67%** (89.96%) | 11.42 ms | **3.52 ms** | **3.24×** | 12.75 ms | 14.8 KB |
 | `agent-guard-v1` | AI Agent Policy Guard | `32 → 64 → 8` | **88.38%** (86.37%) | 17.43 ms | **5.07 ms** | **3.44×** | 18.92 ms | 20.1 KB |
 
-### 3.2 Live Bittensor Finney Testnet Deployment (`NetUID 699`)
+### 3.2 Live Bittensor Finney Testnet Deployment (`NetUID 699` — 4 Live Neurons & Adversarial Slashing)
 
 - **Subnet Registration**: **`NetUID 699`** on Bittensor Finney Testnet (`test`), registered at block `#8626125`, lifecycle state **`STARTED`**, `tempo = 360`, `commit_reveal_weights_enabled = True`, `yuma3_enabled = True` (`receipts/testnet_netuid_699_proof.json`).
 - **On-Chain Identity**: `"ZeroTensor"` anchored to `https://github.com/whycantiusemyname/zerotensor-subnet` (extrinsic `8626126-0007`).
-- **Live Drand Quicknet + CRv3 `commit_weights` Epoch Proof (`receipts/testnet_netuid_699_epoch_1.json`)**:
-  - Live Finney Testnet block `#8626227` (`0xf2b6b2b55666...`) + live Drand Quicknet round `#34684608`;
-  - All 3 enterprise quantized ML workloads (`credit-risk-v1`, `clinical-triage-v1`, `agent-guard-v1`) proved in **45.35 ms** bound to live `NetUID 699` + UID 0 hotkey `5Gx7E8Su2Uhf8fCWV2axoAkEMY4KpLrtBW4sZsWasHWyjXE5`;
-  - **Live On-Chain CRv3 Weight Commit**: **`commit_weights:8626230-0006`**;
-  - Third-party replay (`zerotensor verify-receipt receipts/testnet_netuid_699_epoch_1.json`): **`exact_bit_match: true`**, **`max_abs_weight_diff: 0.0`**.
+- **Epoch 2 — Live 4-Neuron Multi-Miner Adversarial Proof (`receipts/testnet_netuid_699_multiminer_epoch_2.json` & `receipts/testnet_netuid_699_multiminer_proof.json`)**:
+  - **4 Registered Neurons on Live Finney Testnet `NetUID 699`**: Validator `UID 0` (`179.16` Alpha staked) + 3 live miners registered on-chain (`burned_register`: `8626509-0008`, `8626513-0007`, `8626517-0007`);
+  - **Live Drand Quicknet Round `#34686000`** pinned to finalized Finney Testnet block `#8626575` (`0xcf45ff4e0536...`), deriving 4 real QAT tasks (`credit-risk-v1`, `clinical-triage-v1`, `agent-guard-v1`, `credit-risk-v1`);
+  - **3 Real On-Chain `set_channel_commitment` Extrinsics & Deterministic Scoring**:
+    - `UID 1` (`zt_m1_opt`, Honest Optimized, 4/4 QAT tasks in `58.4 ms`, commit `8626577-0006`): **`weight = 0.9241474` (92.41%)**
+    - `UID 2` (`zt_m2_base`, Honest Baseline, 2/4 QAT tasks in `29.5 ms`, commit `8626578-0006`): **`weight = 0.0758526` (7.59%)**
+    - `UID 3` (`zt_m3_copier`, Adversarial Proof Copier stealing UID 1's proofs, commit `8626579-0006`): **`slashed_invalid_proof` (`layer2_sumcheck_failed`) → `0.000000`**
+  - **Live On-Chain CRv3 Weight Commit**: **`commit_weights:8626581-0008`**;
+  - **Third-Party Receipt Replay (`zerotensor verify-receipt receipts/testnet_netuid_699_multiminer_epoch_2.json`)**: **`exact_bit_match: true`**, **`max_abs_weight_diff: 0.0`**.
+- **Epoch 1 — Genesis Live CRv3 Proof (`receipts/testnet_netuid_699_epoch_1.json`)**:
+  - Live Finney Testnet block `#8626227` (`0xf2b6b2b55666...`) + live Drand Quicknet round `#34684608` + CRv3 **`commit_weights:8626230-0006`** (`exact_bit_match: true`, `max_abs_weight_diff: 0.0`).
 
 ### 3.3 Live Bittensor v11.3.8 `subtensor-localnet` Multi-Miner E2E Proof
 
@@ -93,7 +99,8 @@ pytest -v
 # 4. Re-train quantized ML models from scratch (QAT -> 96.20% / 90.67% / 88.38% held-out accuracy)
 python scripts/train_quantized_models.py
 
-# 5. Independently verify our live Finney Testnet & localnet epoch receipts bit-for-bit (0.0 weight diff!)
+# 5. Independently verify ALL live Finney Testnet & localnet epoch receipts bit-for-bit (0.0 weight diff!)
+zerotensor verify-receipt receipts/testnet_netuid_699_multiminer_epoch_2.json
 zerotensor verify-receipt receipts/testnet_netuid_699_epoch_1.json
 zerotensor verify-receipt receipts/localnet_e2e_epoch_1.json
 

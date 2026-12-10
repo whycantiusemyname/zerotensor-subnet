@@ -33,6 +33,7 @@ jobs:
         run: |
           .venv/bin/zerotensor verify-receipt receipts/localnet_e2e_epoch_1.json
           .venv/bin/zerotensor verify-receipt receipts/testnet_netuid_699_epoch_1.json
+          .venv/bin/zerotensor verify-receipt receipts/testnet_netuid_699_multiminer_epoch_2.json
 
       - name: Run live ZK-ML proving & proof-copier rejection demo
         run: .venv/bin/zerotensor demo --model agent-guard-v1

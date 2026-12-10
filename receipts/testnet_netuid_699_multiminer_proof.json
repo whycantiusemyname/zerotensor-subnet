@@ -1,0 +1,112 @@
+{
+  "status": "VERIFIED_LIVE_FINNEY_TESTNET_MULTIMINER",
+  "network": "test",
+  "bittensor_sdk": "11.3.8",
+  "netuid": 699,
+  "epoch": 2,
+  "subnet_state": "SubnetLifecycleState.STARTED",
+  "tempo": 360,
+  "commit_reveal_weights_enabled": true,
+  "owner_coldkey_ss58": "5DqoVjafFh4dukLvnfu9VygD3biq3oX687q3QQrq9EkjJE8B",
+  "validator_uid": 0,
+  "validator_hotkey_ss58": "5Gx7E8Su2Uhf8fCWV2axoAkEMY4KpLrtBW4sZsWasHWyjXE5",
+  "open_block": 8626575,
+  "open_block_hash": "0xcf45ff4e05363d3f4625d6579ce065bc52f212f1092dc29591d73c2ce95ee751",
+  "end_block": 8626583,
+  "drand_source": "drand-quicknet",
+  "drand_round": 34686000,
+  "beacon_hex": "02a1633e97636cf2f819e7946d57444ef423f35859c2de25e10a2964ef028543",
+  "tasks_models": [
+    "credit-risk-v1",
+    "clinical-triage-v1",
+    "agent-guard-v1",
+    "credit-risk-v1"
+  ],
+  "uid_roles": {
+    "0": "validator_owner_uid0_burn",
+    "1": "honest_optimized_miner",
+    "2": "honest_baseline_miner",
+    "3": "adversary_proof_copier"
+  },
+  "miner_hotkeys": {
+    "zt_m1_opt": {
+      "uid": 1,
+      "hotkey": "5CornYoZ3gWtbvdsewoZMD2htyCjvgcjEhx32mFAoN9jA1hf"
+    },
+    "zt_m2_base": {
+      "uid": 2,
+      "hotkey": "5DACB7ctnTAKiwjXBGURh9L5DExbxfb9zj1gPW7Z5YryKu6N"
+    },
+    "zt_m3_copier": {
+      "uid": 3,
+      "hotkey": "5DCt6A87AuhqczMLxuBaQA83Sv3AudzmH5p6Eh7nunojSWeX"
+    }
+  },
+  "setup_txs": {
+    "zt_m1_opt": {},
+    "zt_m2_base": {},
+    "zt_m3_copier": {}
+  },
+  "validator_stake_tx": null,
+  "on_chain_commit_payloads": {
+    "1": "zt1|2|4|55558|614696ea30812b96688a03055080cc57a2ea113bf813766cfa20861550be265f",
+    "2": "zt1|2|2|25131|f5147ec4ca5ce8eb661711a6d3b94a3c45b10a08837eb379e31f5f413fd6cacf",
+    "3": "zt1|2|4|55558|d02cdf4b95b4d6049f8b90281b7c0603a3059fc697fe4fea3a720535fa8d6c9f"
+  },
+  "on_chain_commit_blocks": {
+    "1": 8626577,
+    "2": 8626578,
+    "3": 8626579
+  },
+  "on_chain_commit_txs": {
+    "1": "8626577-0006",
+    "2": "8626578-0006",
+    "3": "8626579-0006"
+  },
+  "on_chain_weight_tx": "commit_weights:8626581-0008",
+  "uid0_burn_weight": 0.0,
+  "weights_by_uid": {
+    "1": 0.9241474,
+    "2": 0.0758526
+  },
+  "reports": [
+    {
+      "uid": 1,
+      "hotkey": "5CornYoZ3gWtbvdsewoZMD2htyCjvgcjEhx32mFAoN9jA1hf",
+      "status": "verified",
+      "verified_tasks": 4,
+      "verified_work": 12.8696,
+      "utility": 12.787243,
+      "convex_score": 138.939102,
+      "weight": 0.9241474,
+      "failure_reasons": []
+    },
+    {
+      "uid": 2,
+      "hotkey": "5DACB7ctnTAKiwjXBGURh9L5DExbxfb9zj1gPW7Z5YryKu6N",
+      "status": "verified",
+      "verified_tasks": 2,
+      "verified_work": 4.3913,
+      "utility": 4.377035,
+      "convex_score": 11.404365,
+      "weight": 0.0758526,
+      "failure_reasons": []
+    },
+    {
+      "uid": 3,
+      "hotkey": "5DCt6A87AuhqczMLxuBaQA83Sv3AudzmH5p6Eh7nunojSWeX",
+      "status": "slashed_invalid_proof",
+      "verified_tasks": 0,
+      "verified_work": 0.0,
+      "utility": 0.0,
+      "convex_score": 0.0,
+      "weight": 0.0,
+      "failure_reasons": [
+        "ep2-t00-dae0f8285e:layer2_sumcheck_failed"
+      ]
+    }
+  ],
+  "receipt_path": "/mnt/d/ContestWorkspace/bittensor-subnet-hack/receipts/testnet_netuid_699_multiminer_epoch_2.json",
+  "receipt_replay_exact_match": true,
+  "receipt_replay_max_diff": 0.0
+}

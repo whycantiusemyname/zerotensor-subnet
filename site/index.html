@@ -1054,8 +1054,8 @@
             <a class="btn btn-primary" href="https://github.com/whycantiusemyname/zerotensor-subnet" target="_blank" rel="noopener noreferrer">
               GitHub Repository ↗
             </a>
-            <a class="btn btn-emerald" href="https://github.com/whycantiusemyname/zerotensor-subnet/releases/tag/v0.1.0" target="_blank" rel="noopener noreferrer">
-              1080p Demo Video (v0.1.0) ↗
+            <a class="btn btn-emerald" href="https://github.com/whycantiusemyname/zerotensor-subnet/releases/tag/v0.2.0" target="_blank" rel="noopener noreferrer">
+              1080p Demo Video (v0.2.0) ↗
             </a>
           </div>
         </div>
@@ -1267,9 +1267,12 @@
       <!-- Interactive Receipt Verifier -->
       <div class="panel">
         <div class="tabs-bar" role="tablist">
-          <button class="tab-btn active" type="button" role="tab" aria-selected="true" data-tab="finney">
+          <button class="tab-btn active" type="button" role="tab" aria-selected="true" data-tab="finney_multi">
             <span class="pulse-dot" style="width:7px;height:7px;"></span>
-            Live Finney Testnet NetUID 699 Receipt
+            Live Finney NetUID 699 · 4-Neuron Multi-Miner (Epoch 2)
+          </button>
+          <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="finney">
+            Live Finney NetUID 699 · Genesis (Epoch 1)
           </button>
           <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="localnet">
             Docker Localnet 5-Neuron E2E Receipt
@@ -1953,6 +1956,64 @@
        * 4. INTERACTIVE RECEIPT VERIFIER TABS + 1-CLICK CLI COPY
        * ================================================================ */
       const RECEIPTS = {
+        finney_multi: {
+          title: "Live Bittensor Finney Testnet — NetUID 699 Multi-Miner Adversarial Proof (Epoch 2)",
+          badge: "VERIFIED_LIVE_FINNEY_TESTNET_MULTIMINER",
+          summary: [
+            ["Network / NetUID", "Finney Testnet (test) · NetUID 699 · 4 Live Neurons (UID 0..3)"],
+            ["Open Block & Hash", "#8626575 · 0xcf45ff4e05363d3f4625d6579ce065bc..."],
+            ["Drand Quicknet Round", "#34686000 (beacon 02a1633e97636cf2...)"],
+            ["Channel Commitments", "3 Live On-Chain txs: 8626577-0006 · 8626578-0006 · 8626579-0006"],
+            ["On-Chain CRv3 Commit", "commit_weights:8626581-0008 (CRv3=True, Yuma3=True)"],
+            ["Receipt Replay Check", "exact_bit_match: true · max_abs_weight_diff: 0.0"]
+          ],
+          rows: [
+            {
+              uid: "UID 1",
+              role: "zt_m1_opt (5CornYoZ3g...A1hf · Honest Optimized)",
+              tasks: "4/4 QAT tasks (58.4 ms) · tx 8626577-0006",
+              status: "verified",
+              weight: "92.41% (0.9241474)",
+              cls: "badge-emerald"
+            },
+            {
+              uid: "UID 2",
+              role: "zt_m2_base (5DACB7ctnT...Ku6N · Honest Baseline)",
+              tasks: "2/4 QAT tasks (29.5 ms) · tx 8626578-0006",
+              status: "verified",
+              weight: "7.59% (0.0758526)",
+              cls: "badge-cyan"
+            },
+            {
+              uid: "UID 3",
+              role: "zt_m3_copier (5DCt6A87Au...SWeX · Adversary Proof Copier)",
+              tasks: "0 · layer2_sumcheck_failed · tx 8626579-0006",
+              status: "slashed_invalid_proof",
+              weight: "0.00% (0.0000000)",
+              cls: "badge-crimson"
+            }
+          ],
+          json: {
+            status: "VERIFIED_LIVE_FINNEY_TESTNET_MULTIMINER",
+            network: "test",
+            bittensor_sdk: "11.3.8",
+            netuid: 699,
+            epoch: 2,
+            subnet_state: "SubnetLifecycleState.STARTED",
+            commit_reveal_weights_enabled: true,
+            open_block: 8626575,
+            end_block: 8626583,
+            drand_source: "drand-quicknet",
+            drand_round: 34686000,
+            tasks_models: ["credit-risk-v1", "clinical-triage-v1", "agent-guard-v1", "credit-risk-v1"],
+            on_chain_commit_txs: { "1": "8626577-0006", "2": "8626578-0006", "3": "8626579-0006" },
+            on_chain_weight_tx: "commit_weights:8626581-0008",
+            weights_by_uid: { "1": 0.9241474, "2": 0.0758526 },
+            slashed_uids: { "3": "slashed_invalid_proof (ep2-t00-dae0f8285e:layer2_sumcheck_failed)" },
+            exact_bit_match: true,
+            max_abs_weight_diff: 0.0
+          }
+        },
         finney: {
           title: "Live Bittensor Finney Testnet — NetUID 699",
           badge: "VERIFIED_LIVE_FINNEY_TESTNET",
@@ -2035,7 +2096,7 @@
       };
 
       const receiptContent = document.getElementById("receiptContent");
-      let activeReceiptTab = "finney";
+      let activeReceiptTab = "finney_multi";
 
       function renderReceiptTab() {
         const r = RECEIPTS[activeReceiptTab];
@@ -2090,7 +2151,11 @@
       // 30-Second Judge CLI Commands
       const CLI_COMMANDS = [
         {
-          label: "Verify Live Finney NetUID 699 Receipt (0.0 diff)",
+          label: "Verify Live Finney NetUID 699 Multi-Miner Receipt (Epoch 2, 0.0 diff)",
+          cmd: "zerotensor verify-receipt receipts/testnet_netuid_699_multiminer_epoch_2.json"
+        },
+        {
+          label: "Verify Live Finney NetUID 699 Genesis Receipt (Epoch 1, 0.0 diff)",
           cmd: "zerotensor verify-receipt receipts/testnet_netuid_699_epoch_1.json"
         },
         {
@@ -2098,7 +2163,7 @@
           cmd: "zerotensor verify-receipt receipts/localnet_e2e_epoch_1.json"
         },
         {
-          label: "Run Full Test Suite (21/21 + 6 Audit Regressions)",
+          label: "Run Full Test Suite (21/21 + 6 Audit Regressions & QAT)",
           cmd: "pytest -v"
         },
         {
@@ -2106,12 +2171,8 @@
           cmd: "zerotensor demo --model agent-guard-v1"
         },
         {
-          label: "Re-Run 7-Attack Red-Team Benchmark Suite",
-          cmd: "python scripts/redteam_benchmark.py"
-        },
-        {
-          label: "Launch Enterprise Alpha-Burn Gateway (FastAPI)",
-          cmd: "zerotensor gateway --host 127.0.0.1 --port 8080"
+          label: "Re-Train Real QAT Quantized ML Models (96.2% / 90.7% / 88.4%)",
+          cmd: "python scripts/train_quantized_models.py"
         }
       ];
 

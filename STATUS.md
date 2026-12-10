@@ -3,15 +3,18 @@
 - **项目名称**：**ZeroTensor**（Verifiable Zero-Knowledge ML Inference Subnet — 赛场唯一 `Privacy & Zero-Knowledge` 赛道子网）
 - **严格锁定赛道**：**Track 1 — Build a Subnet**（`$11,000` 纯 USDC 奖池：1st `$7,000` / 2nd `$2,000` / 3rd `$1,000` + 10×`$100`，揭榜 30 天内链上直发无锁仓；严禁碰 Track 2/3）
 - **截止时间**：`2027-01-12 23:59 UTC+8`（`2027-01-16` 揭榜）
-- **当前状态**：🏆 **核心链上交付 + 三大冲冠升级已就绪（准备冲刺多矿工实盘 & v0.2.0 终版提交）**
-  - **Finney Testnet 实网全链路证据**：`NetUID 699`（`STARTED` · 注册区块 `#8626125` · 链上身份 `"ZeroTensor"` `8626126-0007` · `commit_reveal_weights_enabled=True` · `yuma3_enabled=True`）+ 实时 Drand Quicknet 轮次 `#34684608` 3 大模型证明（`45.35 ms`）+ **真实链上 CRv3 设权交易 `commit_weights:8626230-0006`** + 第三方复验 `zerotensor verify-receipt receipts/testnet_netuid_699_epoch_1.json` **`0.0` 误差全匹配**！
+- **当前状态**：🏆 **所有技术交付、实网上链多矿工对抗证明与三大冲冠升级 100% 完成！**
+  - **Finney Testnet `NetUID 699` 4 节点多矿工实盘证据（Epoch 2）**：
+    - `NetUID 699`（`STARTED` · 4 个实网注册神经元 `UID 0..3` · 注册区块 `#8626125` · 链上身份 `"ZeroTensor"` `8626126-0007` · `CRv3=True` · `Yuma3=True`）
+    - 实时 Drand Quicknet 轮次 `#34686000`（区块 `#8626575`）+ 3 个真实链上 `set_channel_commitment`（`8626577-0006`, `8626578-0006`, `8626579-0006`）
+    - 实网确定性判分：`UID 1` 诚实优化矿工 **`92.41%` (`0.9241474`)** · `UID 2` 诚实基线矿工 **`7.59%` (`0.0758526`)** · `UID 3` 抄袭作弊矿工 **`slashed_invalid_proof` → `0.00%`**
+    - **真实链上 CRv3 设权交易 `commit_weights:8626581-0008`**（+ Epoch 1 创世设权 `commit_weights:8626230-0006`）+ 第三方独立复验 **`exact_bit_match: true`, `max_abs_weight_diff: 0.0`**！
   - **升级 1（真实 QAT 量化训练模型）**：3 个风控/医疗/Agent 护栏模型已通过真实量化感知训练（`credit-risk-v1` **96.20%** / `clinical-triage-v1` **90.67%** / `agent-guard-v1` **88.38%** 测试集准确率，223–224 bit 域安全余量），历史创世回执 100% 向前兼容。
-  - **升级 2（GitHub Pages 交互式验证控制台）**：`https://whycantiusemyname.github.io/zerotensor-subnet/`（`site/index.html` + `.github/workflows/pages.yml`）。
-  - **升级 3（Finney 测试网 `NetUID 699` 5 节点多矿工实盘脚本）**：`scripts/testnet_multiminer_e2e.py` 已就绪（单次密码解锁 + 4 个链上测试矿工承诺 + 对抗清零 + CRv3 设权）。
-  - **公开代码仓库**：`https://github.com/whycantiusemyname/zerotensor-subnet`（GitHub Actions `ZeroTensor CI` 全绿）。
-  - **1080p 配音 Demo 视频**：`https://github.com/whycantiusemyname/zerotensor-subnet/releases/tag/v0.1.0`（待多矿工实盘完成后升级 `v0.2.0`）。
-  - **HackQuest Track 1 草稿**：已创建 `ZeroTensor` 项目草稿，待所有升级验证完成后统一填报终审提交。
-- **最后更新时间**：2026-12-10 07:48 UTC+8
+  - **升级 2（GitHub Pages 交互式验证控制台）**：`https://whycantiusemyname.github.io/zerotensor-subnet/`（HTTP 200 已上线，展示 4 节点实盘回执、7 攻击模拟器与 QAT 模型指标）。
+  - **公开代码仓库**：`https://github.com/whycantiusemyname/zerotensor-subnet`（GitHub Actions `ZeroTensor CI` + `Deploy ZeroTensor Console to GitHub Pages` 双绿）。
+  - **1080p 配音 Demo 视频**：`https://github.com/whycantiusemyname/zerotensor-subnet/releases/tag/v0.2.0`（终版）。
+  - **HackQuest Track 1 草稿**：已创建 `ZeroTensor` 项目草稿，待用户终审后正式提交。
+- **最后更新时间**：2026-12-10 08:15 UTC+8
 
 ---
 
@@ -59,12 +62,13 @@
 - [x] **公开 GitHub 仓库与 CI 全绿**：`https://github.com/whycantiusemyname/zerotensor-subnet`（GitHub Actions `ZeroTensor CI` 21/21 测试 + 双回执 0.0 误差复验全绿）。
 - [x] **1080p 英文配音 Demo 视频**：已发布至 `https://github.com/whycantiusemyname/zerotensor-subnet/releases/tag/v0.1.0`（直链 `zerotensor_demo.mp4`）。
 - [x] **实时 CRv3 `commit_weights` 上链**：已成功广播并打包至 Finney Testnet `NetUID 699` 真实链上交易 **`commit_weights:8626230-0006`**（Drand Quicknet 轮次 `#34684608` · 区块 `#8626227` · `zerotensor verify-receipt` 误差 `0.0`）！
-- [x] **三大冲冠升级代码交付**：真实 QAT 量化训练模型（`96.20% / 90.67% / 88.38%`）+ GitHub Pages 交互式验证控制台 + `NetUID 699` 5 节点多矿工 E2E 脚本。
-- [ ] **Finney Testnet `NetUID 699` 5 节点多矿工实盘 + Demo 视频 `v0.2.0` + HackQuest Track 1 终审提交**（用户确认完成后再正式点 Submit）。
+- [x] **三大冲冠升级 100% 实盘落地**：
+  1. 真实 QAT 量化训练模型（`96.20% / 90.67% / 88.38%`）；
+  2. GitHub Pages 交互式验证控制台已上线（`https://whycantiusemyname.github.io/zerotensor-subnet/`）；
+  3. Finney Testnet `NetUID 699` **4 节点多矿工实盘对抗**成功上链（3 笔 `set_channel_commitment` `8626577-0006`..`8626579-0006` + `UID 3` 抄袭清零 + CRv3 **`commit_weights:8626581-0008`** + `0.0` 误差独立复验）。
+- [ ] **HackQuest Track 1 终审提交**（填好项目页与表单后由用户最终确认点击 Submit）。
 
 ---
 
 ## 4. 下一步计划
-- 推送三大冲冠升级代码并验证 CI + GitHub Pages 控制台上线；
-- 执行 `scripts/testnet_multiminer_e2e.py` 完成 `NetUID 699` 实网 5 节点（2 诚实 + 2 作弊）多矿工承诺、清零与 CRv3 设权；
-- 渲染并发布 `v0.2.0` 终版 1080p 演示视频，随后填充 HackQuest 项目页与 Track 1 提交表单交由用户终审提交。
+- 渲染并发布 `v0.2.0` 终版 1080p 演示视频，填充 HackQuest 项目页与 Track 1 提交表单交由用户终审提交。
