@@ -28,7 +28,11 @@ def test_sybil_splitting_strictly_reduces_reward() -> None:
     reduce total attacker reward compared to running 1 honest hotkey!
     """
     beacon, tasks = _make_epoch(epoch=1, task_count=4)
-    cfg = IncentiveConfig(gamma=2.0, baseline_floor=0.8, uid0_burn_enabled=False)
+    cfg = IncentiveConfig(
+        gamma=2.0,
+        baseline_floor=round(0.8 * tasks[0].complexity_weight, 4),
+        uid0_burn_enabled=False,
+    )
 
     # Reference honest competitor proves 2 tasks
     competitor = ZeroTensorMiner(netuid=1, hotkey_ss58="5Competitor", mode="optimized")

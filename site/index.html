@@ -1054,32 +1054,32 @@
             <a class="btn btn-primary" href="https://github.com/whycantiusemyname/zerotensor-subnet" target="_blank" rel="noopener noreferrer">
               GitHub Repository ↗
             </a>
-            <a class="btn btn-emerald" href="https://github.com/whycantiusemyname/zerotensor-subnet/releases/tag/v0.2.0" target="_blank" rel="noopener noreferrer">
-              1080p Demo Video (v0.2.0) ↗
+            <a class="btn btn-emerald" href="https://github.com/whycantiusemyname/zerotensor-subnet/releases/tag/v0.3.0" target="_blank" rel="noopener noreferrer">
+              1080p Live Demo Video (v0.3.0) ↗
             </a>
           </div>
         </div>
 
         <div class="proof-grid">
           <div class="proof-metric">
-            <div class="proof-metric-label">Live Finney Testnet</div>
-            <div class="proof-metric-value" style="color:var(--emerald);">NetUID 699 · STARTED</div>
-            <div class="proof-metric-sub">Registered Block #8626125 · tempo=360</div>
+            <div class="proof-metric-label">Live Finney Testnet (Revealed Yuma)</div>
+            <div class="proof-metric-value" style="color:var(--emerald);">NetUID 699 · 4 UIDs</div>
+            <div class="proof-metric-sub">Revealed: [[1,65535],[2,5379]] · 136.4 / 11.2 / 0 α</div>
           </div>
           <div class="proof-metric">
-            <div class="proof-metric-label">On-Chain Identity</div>
-            <div class="proof-metric-value" style="color:var(--cyan);">"ZeroTensor"</div>
-            <div class="proof-metric-sub">Extrinsic 8626126-0007</div>
+            <div class="proof-metric-label">Dual-Validator HTTP Axon (Epoch 3)</div>
+            <div class="proof-metric-value" style="color:var(--cyan);">8627324-0006 &amp; 8627326-0006</div>
+            <div class="proof-metric-sub">UID 0 &amp; UID 2 bit-exact (0.0 diff) · UID 3 slashed</div>
           </div>
           <div class="proof-metric">
-            <div class="proof-metric-label">Live CRv3 Weight Commit</div>
-            <div class="proof-metric-value">commit_weights:8626230-0006</div>
-            <div class="proof-metric-sub">Replay diff: 0.0 (exact_bit_match: true)</div>
+            <div class="proof-metric-label">Subtensor EVM Hub (Chain 945)</div>
+            <div class="proof-metric-value" style="color:var(--amber);">0x558B...5220</div>
+            <div class="proof-metric-sub">IMetagraph 0x0802 + IAlpha 0x0808 · 80/15/5 settled</div>
           </div>
           <div class="proof-metric">
-            <div class="proof-metric-label">Live Drand Quicknet Round</div>
-            <div class="proof-metric-value" style="color:var(--amber);">#34684608</div>
-            <div class="proof-metric-sub">Open Block #8626227 · 3 models in 45.35 ms</div>
+            <div class="proof-metric-label">Real UCI QAT + GKR-Chained ZK</div>
+            <div class="proof-metric-value" style="color:var(--emerald);">99.1% / 95.3% / 74.0%</div>
+            <div class="proof-metric-sub">1-Core Verify 1.07×–1.50× faster than 1-Core Prove</div>
           </div>
         </div>
 
@@ -1267,15 +1267,18 @@
       <!-- Interactive Receipt Verifier -->
       <div class="panel">
         <div class="tabs-bar" role="tablist">
-          <button class="tab-btn active" type="button" role="tab" aria-selected="true" data-tab="finney_multi">
+          <button class="tab-btn active" type="button" role="tab" aria-selected="true" data-tab="finney_dual">
             <span class="pulse-dot" style="width:7px;height:7px;"></span>
-            Live Finney NetUID 699 · 4-Neuron Multi-Miner (Epoch 2)
+            Dual-Validator HTTP Axon (Epoch 3)
           </button>
-          <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="finney">
-            Live Finney NetUID 699 · Genesis (Epoch 1)
+          <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="finney_evm">
+            Subtensor EVM Chain 945 Hub &amp; Yuma
+          </button>
+          <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="finney_multi">
+            Finney NetUID 699 · Multi-Miner (Epoch 2)
           </button>
           <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="localnet">
-            Docker Localnet 5-Neuron E2E Receipt
+            Docker Localnet 5-Neuron E2E
           </button>
         </div>
 
@@ -1426,7 +1429,8 @@
       </div>
       <div style="display:flex;gap:1rem;flex-wrap:wrap;">
         <a href="https://github.com/whycantiusemyname/zerotensor-subnet" target="_blank" rel="noopener noreferrer">GitHub Repo</a>
-        <a href="https://github.com/whycantiusemyname/zerotensor-subnet/releases/tag/v0.1.0" target="_blank" rel="noopener noreferrer">Demo Video (v0.1.0)</a>
+        <a href="https://github.com/whycantiusemyname/zerotensor-subnet/releases/tag/v0.3.0" target="_blank" rel="noopener noreferrer">Demo Video (v0.3.0)</a>
+        <a href="https://github.com/whycantiusemyname/zerotensor-subnet/blob/main/docs/LIMITATIONS.md" target="_blank" rel="noopener noreferrer">Engineering Limitations</a>
         <a href="https://github.com/whycantiusemyname/zerotensor-subnet/blob/main/docs/INCENTIVE_MECHANISM.md" target="_blank" rel="noopener noreferrer">Incentive Proofs</a>
       </div>
     </div>
@@ -1826,42 +1830,42 @@
       const MODELS = [
         {
           model_id: "credit-risk-v1",
-          domain: "DeFi Confidential Credit Underwriting",
-          dims: "16 → 16 → 4",
-          mac_gates: 368,
-          baseline_ms: 8.82,
-          optimized_ms: 3.26,
-          speedup: "2.70×",
-          verify_ms: 8.09,
-          proof_kb: "10.3 KB",
-          proof_bytes: 10271,
-          classes: ["TIER_AAA", "TIER_AA", "TIER_B", "REJECT"]
+          domain: "UCI Statlog German Credit (#144 / OpenML #31)",
+          dims: "32 → 16 → 2",
+          mac_gates: 592,
+          baseline_ms: 11.21,
+          optimized_ms: 3.67,
+          speedup: "1.07× verify (3.05× 4-core)",
+          verify_ms: 10.50,
+          proof_kb: "11.7 KB",
+          proof_bytes: 11724,
+          classes: ["GOOD_CREDIT", "HIGH_RISK"]
         },
         {
           model_id: "clinical-triage-v1",
-          domain: "Confidential Healthcare Risk Triage",
-          dims: "32 → 32 → 4",
-          mac_gates: 1248,
-          baseline_ms: 11.42,
-          optimized_ms: 3.52,
-          speedup: "3.24×",
-          verify_ms: 12.75,
+          domain: "UCI Wisconsin Breast Cancer Diagnostic (#17)",
+          dims: "32 → 32 → 2",
+          mac_gates: 1184,
+          baseline_ms: 10.01,
+          optimized_ms: 3.31,
+          speedup: "1.17× verify (3.03× 4-core)",
+          verify_ms: 8.53,
           proof_kb: "14.8 KB",
-          proof_bytes: 14773,
-          classes: ["LOW_RISK", "OBSERVE", "PRIORITY", "CRITICAL"]
+          proof_bytes: 14772,
+          classes: ["MALIGNANT", "BENIGN"]
         },
         {
           model_id: "agent-guard-v1",
-          domain: "Autonomous AI Agent Policy Guard",
-          dims: "32 → 64 → 8",
-          mac_gates: 2752,
-          baseline_ms: 17.43,
-          optimized_ms: 5.07,
-          speedup: "3.44×",
-          verify_ms: 18.92,
-          proof_kb: "20.1 KB",
-          proof_bytes: 20058,
-          classes: ["HOLD", "BUY_SMALL", "BUY_MED", "SELL_SMALL", "SELL_MED", "HEDGE", "REBALANCE", "HALT_RISK"]
+          domain: "UCI Phishing Websites (#327 / OpenML #4534, 11k rows)",
+          dims: "32 → 128 → 2",
+          mac_gates: 4736,
+          baseline_ms: 22.55,
+          optimized_ms: 7.18,
+          speedup: "1.50× verify (3.14× 4-core)",
+          verify_ms: 15.08,
+          proof_kb: "29.7 KB",
+          proof_bytes: 29688,
+          classes: ["MALICIOUS_BLOCK", "SAFE_ALLOW"]
         }
       ];
 
@@ -1956,6 +1960,65 @@
        * 4. INTERACTIVE RECEIPT VERIFIER TABS + 1-CLICK CLI COPY
        * ================================================================ */
       const RECEIPTS = {
+        finney_dual: {
+          title: "Live Finney NetUID 699 — Dual-Validator Multi-Process HTTP Axon Proof (Epoch 3)",
+          badge: "DUAL_VALIDATOR_BIT_EXACT_0.0_DIFF",
+          summary: [
+            ["Transport", "3 Live OS HTTP Miner Axons (127.0.0.1:18091..18093) + DendriteHTTPClient"],
+            ["Channel Commitments", "3 Live On-Chain Txs: 8627319-0006 · 8627320-0006 · 8627321-0006"],
+            ["Validator A (UID 0)", "commit_weights:8627324-0006 (CRv3=True, Yuma3=True)"],
+            ["Validator B (UID 2)", "commit_weights:8627326-0006 (Bit-Exact Agreement: max_diff = 0.0)"],
+            ["Gateway Remote Route", "POST /v1/prove -> remote_miner_axon (23.88ms prove / 5.82ms verify)"],
+            ["Receipt Replay Check", "exact_bit_match: true · max_abs_weight_diff: 0.0"]
+          ],
+          rows: [
+            { uid: "UID 1", role: "zt_m1_opt (HTTP :18091 · Honest Optimized)", tasks: "4/4 UCI QAT (50.9ms) · tx 8627319-0006", status: "verified", weight: "95.74% (0.9573663)", cls: "badge-emerald" },
+            { uid: "UID 2", role: "zt_m2_base (HTTP :18092 · Honest Baseline + Val B)", tasks: "2/4 UCI QAT (15.9ms) · tx 8627320-0006", status: "verified", weight: "4.26% (0.0426337)", cls: "badge-cyan" },
+            { uid: "UID 3", role: "zt_m3_copier (HTTP :18093 · Adversary Copier)", tasks: "0 · stolen proofs rejected · tx 8627321-0006", status: "slashed_invalid_proof", weight: "0.00% (0.0000000)", cls: "badge-crimson" }
+          ],
+          json: {
+            netuid: 699,
+            epoch: 3,
+            open_block: 8627317,
+            on_chain_commit_txs: { "1": "8627319-0006", "2": "8627320-0006", "3": "8627321-0006" },
+            dual_validator_commits: { "uid_0": "commit_weights:8627324-0006", "uid_2": "commit_weights:8627326-0006" },
+            dual_validator_max_diff: 0.0,
+            weights_by_uid: { "1": 0.95736629, "2": 0.04263371 },
+            gateway_remote_axon: { execution_mode: "remote_miner_axon", prove_ms: 23.88, verify_ms: 5.82, verified: true },
+            exact_bit_match: true,
+            max_abs_weight_diff: 0.0
+          }
+        },
+        finney_evm: {
+          title: "Live Subtensor EVM (Chain 945) ZeroTensorHub.sol + Auto-Revealed Yuma Emissions",
+          badge: "LIVE_EVM_CHAIN_945_PRECOMPILES",
+          summary: [
+            ["ZeroTensorHub.sol", "0x558B1C9a46Ce687a5049f48596679279250F5220 (Block #8627265)"],
+            ["Native Precompiles", "IMetagraph (0x0802): 4 UIDs · IAlpha (0x0808): alphaPrice=4.14e15"],
+            ["Anchored Receipts", "Ep 1: 0x45767290... · Ep 2: 0xf9cfbd34... (verifyReceiptHash=True)"],
+            ["On-Chain Settlement", "depositCredits 0x13f92322... · settleProofJob 0x5b12a350... (80/15/5)"],
+            ["Revealed CRv3 Weights", "Block #8627241: [[1, 65535], [2, 5379]] (1.6e-7 vs Ep 2 receipt)"],
+            ["Live Yuma Emissions", "UID 1: 136.40 α · UID 2: 11.20 α · UID 3 Copier: 0.00 α"]
+          ],
+          rows: [
+            { uid: "UID 0", role: "zt_testnet (Validator / Owner)", tasks: "dividends=1.0 · alpha_stake=436.00 α", status: "validator_permit=true", weight: "147.60 α/tempo", cls: "badge-amber" },
+            { uid: "UID 1", role: "zt_m1_opt (Honest Optimized)", tasks: "IMetagraph incentive=60564 / 65535", status: "yuma_emission_paid", weight: "136.4049 α (92.41%)", cls: "badge-emerald" },
+            { uid: "UID 2", role: "zt_m2_base (Honest Baseline)", tasks: "IMetagraph incentive=4970 / 65535", status: "yuma_emission_paid", weight: "11.1959 α (7.58%)", cls: "badge-cyan" },
+            { uid: "UID 3", role: "zt_m3_copier (Adversary Proof Copier)", tasks: "IMetagraph incentive=0 / 65535", status: "slashed_zero_emission", weight: "0.0000 α (0.00%)", cls: "badge-crimson" }
+          ],
+          json: {
+            chain_id: 945,
+            rpc: "https://test.chain.opentensor.ai",
+            contract_address: "0x558B1C9a46Ce687a5049f48596679279250F5220",
+            deploy_tx: "0x544d0571732df8b41180a57f8adf90eb95d0219954f2ad1415087fde56910e06",
+            anchor_epoch_1_tx: "0x4576729033dc059c60f1b48fdd544226d89286859483aabe3db1130ada56082e",
+            anchor_epoch_2_tx: "0xf9cfbd34d196fef9f93faeb0bdd5c3fb9de02958254d7d174ef69b83d45bde7f",
+            settlement_tx: "0x5b12a3501ba9ed1fc084ffc23642c05ec4736d430bfbd17ae60c79fbc456fbcf",
+            live_precompile_uid_count_699: 4,
+            yuma_revealed_weights_u16: [[1, 65535], [2, 5379]],
+            yuma_emissions_alpha: { "0": 147.6008, "1": 136.4049, "2": 11.1959, "3": 0.0 }
+          }
+        },
         finney_multi: {
           title: "Live Bittensor Finney Testnet — NetUID 699 Multi-Miner Adversarial Proof (Epoch 2)",
           badge: "VERIFIED_LIVE_FINNEY_TESTNET_MULTIMINER",
@@ -2096,7 +2159,7 @@
       };
 
       const receiptContent = document.getElementById("receiptContent");
-      let activeReceiptTab = "finney_multi";
+      let activeReceiptTab = "finney_dual";
 
       function renderReceiptTab() {
         const r = RECEIPTS[activeReceiptTab];
@@ -2151,28 +2214,28 @@
       // 30-Second Judge CLI Commands
       const CLI_COMMANDS = [
         {
-          label: "Verify Live Finney NetUID 699 Multi-Miner Receipt (Epoch 2, 0.0 diff)",
-          cmd: "zerotensor verify-receipt receipts/testnet_netuid_699_multiminer_epoch_2.json"
+          label: "Verify Dual-Validator HTTP Axon Receipt (Epoch 3, 0.0 diff)",
+          cmd: "zerotensor verify-receipt receipts/testnet_netuid_699_axon_epoch_3.json"
         },
         {
-          label: "Verify Live Finney NetUID 699 Genesis Receipt (Epoch 1, 0.0 diff)",
-          cmd: "zerotensor verify-receipt receipts/testnet_netuid_699_epoch_1.json"
+          label: "Verify Live Finney NetUID 699 Multi-Miner Receipt (Epoch 2, 0.0 diff)",
+          cmd: "zerotensor verify-receipt receipts/testnet_netuid_699_multiminer_epoch_2.json"
         },
         {
           label: "Verify Docker Localnet 5-Neuron Receipt (0.0 diff)",
           cmd: "zerotensor verify-receipt receipts/localnet_e2e_epoch_1.json"
         },
         {
-          label: "Run Full Test Suite (21/21 + 6 Audit Regressions & QAT)",
+          label: "Run Full Test Suite (29/29: UCI QAT + Audit + Axon + EVM)",
           cmd: "pytest -v"
         },
         {
-          label: "Live ZK-ML Proving & Proof-Copier Rejection Demo",
-          cmd: "zerotensor demo --model agent-guard-v1"
+          label: "Live UCI Breast Cancer ZK-ML Proof & Copier Rejection Demo",
+          cmd: "zerotensor demo --model clinical-triage-v1"
         },
         {
-          label: "Re-Train Real QAT Quantized ML Models (96.2% / 90.7% / 88.4%)",
-          cmd: "python scripts/train_quantized_models.py"
+          label: "Launch Live HTTP Axon Miner + Remote Gateway Routing",
+          cmd: "zerotensor miner --netuid 699 --port 8091 --mode optimized"
         }
       ];
 

@@ -14,8 +14,8 @@ def test_gateway_prove_verify_and_alpha_burn() -> None:
     assert r_status.status_code == 200
     assert len(r_status.json()["models"]) == 3
 
-    # Prove a confidential credit-risk inference
-    private_features = [5, -3, 12, 0, 7, -2, 4, 1, -6, 9, 2, -1, 3, 8, -4, 6]
+    # Prove a confidential credit-risk inference (32 features: 24 German Credit + 8 zero-pad)
+    private_features = [5, -3, 12, 0, 7, -2, 4, 1, -6, 9, 2, -1, 3, 8, -4, 6, 1, -2, 5, 0, 3, -1, 2, 4, 0, 0, 0, 0, 0, 0, 0, 0]
     r_prove = client.post(
         "/v1/prove",
         json={

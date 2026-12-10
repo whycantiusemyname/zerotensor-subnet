@@ -29,11 +29,12 @@ jobs:
       - name: Run full cryptographic, incentive & audit regression test suite
         run: .venv/bin/pytest -v
 
-      - name: Verify live localnet & Finney Testnet NetUID 699 epoch receipts bit-for-bit (0.0 diff)
+      - name: Verify ALL 4 live localnet & Finney Testnet NetUID 699 epoch receipts bit-for-bit (0.0 diff)
         run: |
           .venv/bin/zerotensor verify-receipt receipts/localnet_e2e_epoch_1.json
           .venv/bin/zerotensor verify-receipt receipts/testnet_netuid_699_epoch_1.json
           .venv/bin/zerotensor verify-receipt receipts/testnet_netuid_699_multiminer_epoch_2.json
+          .venv/bin/zerotensor verify-receipt receipts/testnet_netuid_699_axon_epoch_3.json
 
-      - name: Run live ZK-ML proving & proof-copier rejection demo
-        run: .venv/bin/zerotensor demo --model agent-guard-v1
+      - name: Run live ZK-ML proving & proof-copier rejection demo on real UCI Breast Cancer model
+        run: .venv/bin/zerotensor demo --model clinical-triage-v1

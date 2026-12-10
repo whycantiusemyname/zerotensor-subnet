@@ -1,0 +1,128 @@
+{
+  "status": "VERIFIED_CRV3_REVEALED_AND_YUMA_SETTLED",
+  "network": "test",
+  "bittensor_sdk": "11.3.8",
+  "netuid": 699,
+  "captured_at_utc": "2026-12-10T02:22:50.789358+00:00",
+  "block_number": 8627241,
+  "block_hash": "0xfe4143bc62977da5f4242950dd5e5d4e249222b0e502095a431620a742451250",
+  "block_timestamp": "2026-12-10T02:22:36+00:00",
+  "tempo": 360,
+  "yuma_version": 3,
+  "commit_reveal_weights_enabled": true,
+  "commit_reveal_period_epochs": 1,
+  "blocks_since_last_step": 19,
+  "source_epoch_receipt": "receipts/testnet_netuid_699_multiminer_epoch_2.json",
+  "source_commit_weights_tx": "commit_weights:8626581-0008",
+  "revealed_on_chain_weights_u16": {
+    "0": [
+      [
+        1,
+        65535
+      ],
+      [
+        2,
+        5379
+      ]
+    ],
+    "1": [],
+    "2": [],
+    "3": []
+  },
+  "uid0_revealed_weights_u16": [
+    [
+      1,
+      65535
+    ],
+    [
+      2,
+      5379
+    ]
+  ],
+  "uid0_revealed_weights_normalized": {
+    "1": 0.92414756,
+    "2": 0.07585244
+  },
+  "epoch2_receipt_expected_weights": {
+    "1": 0.9241474,
+    "2": 0.0758526
+  },
+  "abs_diff_vs_epoch2_receipt": {
+    "1": 1.6e-07,
+    "2": 1.6e-07
+  },
+  "max_abs_diff_vs_epoch2_receipt": 1.6e-07,
+  "within_1e6_tolerance": true,
+  "yuma_incentive_vs_epoch2_diffs": {
+    "1": 2.2e-09,
+    "2": 1.52612e-05
+  },
+  "yuma_incentive_vs_epoch2_max_diff": 1.52612e-05,
+  "adversary_uid3_slashed_on_chain": true,
+  "neurons": [
+    {
+      "uid": 0,
+      "hotkey": "5Gx7E8Su2Uhf8fCWV2axoAkEMY4KpLrtBW4sZsWasHWyjXE5",
+      "coldkey": "5DqoVjafFh4dukLvnfu9VygD3biq3oX687q3QQrq9EkjJE8B",
+      "validator_permit": true,
+      "active": true,
+      "alpha_stake": 436.840269558,
+      "tao_stake": 407028.194446056,
+      "total_stake": 7763.347738502,
+      "consensus": 0.0,
+      "trust": 0.0,
+      "incentive": 0.0,
+      "dividends": 1.0,
+      "emission": 147.600823614,
+      "last_update": 8626581
+    },
+    {
+      "uid": 1,
+      "hotkey": "5CornYoZ3gWtbvdsewoZMD2htyCjvgcjEhx32mFAoN9jA1hf",
+      "coldkey": "5DG6vxwPVkmtxfHM6f6ZN9HXLnfYKdrEvxar6AkABYgQHppg",
+      "validator_permit": false,
+      "active": true,
+      "alpha_stake": 136.404940921,
+      "tao_stake": 0.0,
+      "total_stake": 136.404940921,
+      "consensus": 0.9241474021515221,
+      "trust": 0.0,
+      "incentive": 0.9241474021515221,
+      "dividends": 0.0,
+      "emission": 136.404940829,
+      "last_update": 8626509
+    },
+    {
+      "uid": 2,
+      "hotkey": "5DACB7ctnTAKiwjXBGURh9L5DExbxfb9zj1gPW7Z5YryKu6N",
+      "coldkey": "5H6AwSgtaDPtFQyTxNBXivgRRCUixzxMo1P7Y41kNWrx98gz",
+      "validator_permit": false,
+      "active": true,
+      "alpha_stake": 11.195882759,
+      "tao_stake": 0.0,
+      "total_stake": 11.195882759,
+      "consensus": 0.07583733882658121,
+      "trust": 0.0,
+      "incentive": 0.07583733882658121,
+      "dividends": 0.0,
+      "emission": 11.195882716,
+      "last_update": 8626513
+    },
+    {
+      "uid": 3,
+      "hotkey": "5DCt6A87AuhqczMLxuBaQA83Sv3AudzmH5p6Eh7nunojSWeX",
+      "coldkey": "5HgbxsAJb4x1mKTwuanxk2h5bfG4kqzpXmsMmNGxVDDadtSj",
+      "validator_permit": false,
+      "active": true,
+      "alpha_stake": 0.0,
+      "tao_stake": 0.0,
+      "total_stake": 0.0,
+      "consensus": 0.0,
+      "trust": 0.0,
+      "incentive": 0.0,
+      "dividends": 0.0,
+      "emission": 0.0,
+      "last_update": 8626517
+    }
+  ]
+}

@@ -1,0 +1,128 @@
+{
+  "network": "bittensor-subtensor-evm-testnet",
+  "chain_id": 945,
+  "rpc_url": "https://test.chain.opentensor.ai",
+  "netuid": 699,
+  "contract_name": "ZeroTensorHub",
+  "solc_version": "0.8.24",
+  "evm_version": "paris",
+  "contract_address": "0x558B1C9a46Ce687a5049f48596679279250F5220",
+  "deployer_h160": "0x1a81A53525355a7FCE6E5a3BD3fcC34910E05847",
+  "deployer_ss58_mirror": "5H2GQcAb9Ca8Sn6bacwRzAbJeBcJzHCuEigtmZXLkDwBUfid",
+  "deployer_remaining_balance_wei": 8542600000000000,
+  "deploy_tx_hash": "0x544d0571732df8b41180a57f8adf90eb95d0219954f2ad1415087fde56910e06",
+  "deploy_block": 8627265,
+  "deploy_gas_used": 1924796,
+  "funding_transfers": [
+    {
+      "from_wallet": "zt_m3_copier",
+      "from_coldkey": "5HgbxsAJb4x1mKTwuanxk2h5bfG4kqzpXmsMmNGxVDDadtSj",
+      "to_ss58_mirror": "5H2GQcAb9Ca8Sn6bacwRzAbJeBcJzHCuEigtmZXLkDwBUfid",
+      "amount_ttao": 0.013025,
+      "remaining_miner_balance_ttao": 0.005999,
+      "extrinsic_ref": "8627262-0006"
+    },
+    {
+      "from_wallet": "zt_m2_base",
+      "from_coldkey": "5H6AwSgtaDPtFQyTxNBXivgRRCUixzxMo1P7Y41kNWrx98gz",
+      "to_ss58_mirror": "5H2GQcAb9Ca8Sn6bacwRzAbJeBcJzHCuEigtmZXLkDwBUfid",
+      "amount_ttao": 0.011876,
+      "remaining_miner_balance_ttao": 0.005998,
+      "extrinsic_ref": "8627263-0006"
+    },
+    {
+      "from_wallet": "zt_m1_opt",
+      "from_coldkey": "5DG6vxwPVkmtxfHM6f6ZN9HXLnfYKdrEvxar6AkABYgQHppg",
+      "to_ss58_mirror": "5H2GQcAb9Ca8Sn6bacwRzAbJeBcJzHCuEigtmZXLkDwBUfid",
+      "amount_ttao": 0.010958,
+      "remaining_miner_balance_ttao": 0.005998,
+      "extrinsic_ref": "8627264-0006"
+    }
+  ],
+  "precompiles_verified": {
+    "IMetagraph": "0x0000000000000000000000000000000000000802",
+    "IAlpha": "0x0000000000000000000000000000000000000808"
+  },
+  "live_precompile_uid_count_699": 4,
+  "live_precompile_neurons_699": [
+    {
+      "uid": 0,
+      "hotkey_bytes32": "0xd8251eb1559c1eec52fc612375d1092e0ed01a3354d7bef14762c8e97fea034a",
+      "hotkey_ss58": "5Gx7E8Su2Uhf8fCWV2axoAkEMY4KpLrtBW4sZsWasHWyjXE5",
+      "is_active": true,
+      "is_validator": true,
+      "stake_rao": 1298031804,
+      "incentive": 0
+    },
+    {
+      "uid": 1,
+      "hotkey_bytes32": "0x20e99c281ffe712b5985f17bbfa0ef12066cf8d867adf599b95317735bae6508",
+      "hotkey_ss58": "5CornYoZ3gWtbvdsewoZMD2htyCjvgcjEhx32mFAoN9jA1hf",
+      "is_active": true,
+      "is_validator": false,
+      "stake_rao": 564686642,
+      "incentive": 60564
+    },
+    {
+      "uid": 2,
+      "hotkey_bytes32": "0x306bc998bfb9642b68b00636ba0dbae74abbb3832f5750a50806ec4619215807",
+      "hotkey_ss58": "5DACB7ctnTAKiwjXBGURh9L5DExbxfb9zj1gPW7Z5YryKu6N",
+      "is_active": true,
+      "is_validator": false,
+      "stake_rao": 46348507,
+      "incentive": 4970
+    },
+    {
+      "uid": 3,
+      "hotkey_bytes32": "0x3278a481d1438bfcdc401bf0d511d26c7ff5c7491c143b02ac85cf4672cbca3d",
+      "hotkey_ss58": "5DCt6A87AuhqczMLxuBaQA83Sv3AudzmH5p6Eh7nunojSWeX",
+      "is_active": true,
+      "is_validator": false,
+      "stake_rao": 0,
+      "incentive": 0
+    }
+  ],
+  "live_precompile_alpha_state_699": {
+    "alpha_price": 4139781000000000,
+    "tao_in_pool_rao": 2809324971
+  },
+  "anchor_epoch_1_tx": "0x4576729033dc059c60f1b48fdd544226d89286859483aabe3db1130ada56082e",
+  "anchor_epoch_1_block": 8627268,
+  "anchor_epoch_1_gas_used": 168412,
+  "anchor_epoch_1_receipt_sha256": "0x4b30cc233683247f4e26d04d31ba2c01272f54ff2569fb3a3bfc9a8df70df449",
+  "anchor_epoch_1_drand_beacon": "0x6f33f0ad7d1be760035f170198f2b98393cb2444e89b5757d914f907fd6fd053",
+  "anchor_epoch_1_crv3_extrinsic": "commit_weights:8626230-0006",
+  "anchor_epoch_1_live_uids_at_anchor": 4,
+  "anchor_epoch_2_tx": "0xf9cfbd34d196fef9f93faeb0bdd5c3fb9de02958254d7d174ef69b83d45bde7f",
+  "anchor_epoch_2_block": 8627269,
+  "anchor_epoch_2_gas_used": 151324,
+  "anchor_epoch_2_receipt_sha256": "0xf2b3c6db51231266010bfe119f01b6bb6a7281d234c875ef398b79025867ec11",
+  "anchor_epoch_2_drand_beacon": "0x02a1633e97636cf2f819e7946d57444ef423f35859c2de25e10a2964ef028543",
+  "anchor_epoch_2_crv3_extrinsic": "commit_weights:8626581-0008",
+  "anchor_epoch_2_verified_miners": 2,
+  "anchor_epoch_2_slashed_miners": 1,
+  "anchor_epoch_2_live_uids_at_anchor": 4,
+  "verified_receipt_1_onchain": true,
+  "verified_receipt_2_onchain": true,
+  "tampered_receipt_rejected_onchain": true,
+  "deposit_credits_tx": "0x13f9232235ebdfde26834ca8e1b5b43853471aafe32f91a634a3cc80261ac827",
+  "deposit_credits_block": 8627271,
+  "settlement_tx": "0x5b12a3501ba9ed1fc084ffc23642c05ec4736d430bfbd17ae60c79fbc456fbcf",
+  "settlement_block": 8627282,
+  "settlement_gas_used": 319078,
+  "settlement_job_id": "0x57700ddb81f8d24c2316b17b9208bc80c59c2541fcbbdd0cc209c9b188c82440",
+  "settlement_model_id": "credit-risk-v1",
+  "settlement_proof_digest": "0xf2b3c6db51231266010bfe119f01b6bb6a7281d234c875ef398b79025867ec11",
+  "settlement_fee_wei": 1000000000000000,
+  "settlement_split_wei": {
+    "alpha_burn_80pct": 800000000000000,
+    "miner_sla_15pct": 150000000000000,
+    "protocol_maint_5pct": 50000000000000,
+    "total_settled_wei": 1000000000000000,
+    "total_jobs_settled": 1,
+    "active_escrow_wei": 0
+  },
+  "abi_sha256": "97e5c0d02e81b71a1a1f11805007436af3409bc3a62a697f60b0e3d6fa2c6de3",
+  "onchain_runtime_bytecode_sha256": "e7ef4e9c95d176d9511e610996fc20dc3c07bb4a915354f4b2f89aa49e8690b8",
+  "timestamp_utc": "2026-12-10T02:30:51.149063+00:00"
+}

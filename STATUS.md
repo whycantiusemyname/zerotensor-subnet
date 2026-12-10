@@ -3,18 +3,17 @@
 - **项目名称**：**ZeroTensor**（Verifiable Zero-Knowledge ML Inference Subnet — 赛场唯一 `Privacy & Zero-Knowledge` 赛道子网）
 - **严格锁定赛道**：**Track 1 — Build a Subnet**（`$11,000` 纯 USDC 奖池：1st `$7,000` / 2nd `$2,000` / 3rd `$1,000` + 10×`$100`，揭榜 30 天内链上直发无锁仓；严禁碰 Track 2/3）
 - **截止时间**：`2027-01-12 23:59 UTC+8`（`2027-01-16` 揭榜）
-- **当前状态**：🏆 **所有技术交付、实网上链多矿工对抗证明与三大冲冠升级 100% 完成！**
-  - **Finney Testnet `NetUID 699` 4 节点多矿工实盘证据（Epoch 2）**：
-    - `NetUID 699`（`STARTED` · 4 个实网注册神经元 `UID 0..3` · 注册区块 `#8626125` · 链上身份 `"ZeroTensor"` `8626126-0007` · `CRv3=True` · `Yuma3=True`）
-    - 实时 Drand Quicknet 轮次 `#34686000`（区块 `#8626575`）+ 3 个真实链上 `set_channel_commitment`（`8626577-0006`, `8626578-0006`, `8626579-0006`）
-    - 实网确定性判分：`UID 1` 诚实优化矿工 **`92.41%` (`0.9241474`)** · `UID 2` 诚实基线矿工 **`7.59%` (`0.0758526`)** · `UID 3` 抄袭作弊矿工 **`slashed_invalid_proof` → `0.00%`**
-    - **真实链上 CRv3 设权交易 `commit_weights:8626581-0008`**（+ Epoch 1 创世设权 `commit_weights:8626230-0006`）+ 第三方独立复验 **`exact_bit_match: true`, `max_abs_weight_diff: 0.0`**！
-  - **升级 1（真实 QAT 量化训练模型）**：3 个风控/医疗/Agent 护栏模型已通过真实量化感知训练（`credit-risk-v1` **96.20%** / `clinical-triage-v1` **90.67%** / `agent-guard-v1` **88.38%** 测试集准确率，223–224 bit 域安全余量），历史创世回执 100% 向前兼容。
-  - **升级 2（GitHub Pages 交互式验证控制台）**：`https://whycantiusemyname.github.io/zerotensor-subnet/`（HTTP 200 已上线，展示 4 节点实盘回执、7 攻击模拟器与 QAT 模型指标）。
-  - **公开代码仓库**：`https://github.com/whycantiusemyname/zerotensor-subnet`（GitHub Actions `ZeroTensor CI` + `Deploy ZeroTensor Console to GitHub Pages` 双绿）。
-  - **1080p 配音 Demo 视频**：`https://github.com/whycantiusemyname/zerotensor-subnet/releases/tag/v0.2.0`（终版）。
-  - **HackQuest Track 1 草稿**：已创建 `ZeroTensor` 项目草稿，待用户终审后正式提交。
-- **最后更新时间**：2026-12-10 08:15 UTC+8
+- **当前状态**：🏆 **Plan B 冲冠外科手术 100% 实盘落地！（真实 UCI 数据集 + GKR 链式验证提速 + 双验证者 HTTP Axon + 真实 Yuma 分红 + Subtensor EVM Chain 945 合约全绿）**
+  - **Finney Testnet `NetUID 699` 真实 Yuma 揭示与双验证者 HTTP Axon 实盘**：
+    - 链上自动揭示 CRv3 权重 `[[1, 65535], [2, 5379]]` + **真实 Yuma Alpha 排放**（`UID 1 = 136.4049 α`, `UID 2 = 11.1959 α`, `UID 3 抄袭者 = 0.0 α`，归档至 `receipts/testnet_netuid_699_yuma_revealed.json`）；
+    - Epoch 3 真实跨进程 HTTP Axon（3 个独立 OS `zerotensor miner` 进程）+ **双验证者 (`UID 0` & `UID 2`) 比特级一致双上链 CRv3**：`commit_weights:8627324-0006` & `commit_weights:8627326-0006`（`receipts/testnet_netuid_699_axon_epoch_3.json` 复验误差 `0.0`）+ Gateway 真实远程 HTTP 路由；
+  - **Subtensor EVM Testnet (Chain ID `945`) 实网智能合约**：
+    - `contracts/ZeroTensorHub.sol` 已部署于 **`0x558B1C9a46Ce687a5049f48596679279250F5220`**（`0x544d0571732d...`），实调原生 `IMetagraph (0x0802)` & `IAlpha (0x0808)` 预编译，锚定 Epoch 1/2 回执并完成 80/15/5 链上结算（`receipts/subtensor_evm_chain945_proof.json`）；
+  - **真实 UCI 公开数据集 QAT + GKR-Chained 验证反转提速**：
+    - UCI German Credit (`74.00%`, AUC `0.7720`) / UCI Wisconsin Breast Cancer (`99.12%`, AUC `0.9957`) / UCI Phishing Websites (`95.25%`, AUC `0.9917`, 4,736 MACs)；
+    - 严格同核对比：**1-Core Verifier 比 1-Core Prover 快 1.07×–1.50×**（`22.55ms → 15.08ms`），4-Core Prover 吞吐 `3.03×–3.14×`；29/29 pytest + 全部 4 份链上回执 `0.0` 误差复验全绿；
+  - **战略文档与边界诚实度**：修正 `docs/COMPETITIVE_ANALYSIS.md` + 新增 `docs/LIMITATIONS.md` + 正面回应 SN2 (Omron) 2026年10月转向教训。
+- **最后更新时间**：2026-12-10 10:45 UTC+8
 
 ---
 

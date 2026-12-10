@@ -94,14 +94,15 @@ def test_p0_4_steady_state_optimal_honest_miner_zero_burn() -> None:
 
 def test_p1_1_gateway_credit_gating_and_context_pinning() -> None:
     client = TestClient(create_app())
-    feats = [1] * 16
+    dim = get_model("credit-risk-v1").input_dim
+    feats = [1] * dim
 
     # Unknown client_id MUST fail with 402 (no free-credit Sybil bypass)
     r_unfunded = client.post("/v1/prove", json={"client_id": "sybil-new", "model_id": "credit-risk-v1", "private_input": feats})
     assert r_unfunded.status_code == 402
 
     # Out-of-range quantized feature rejected with 400
-    r_oob = client.post("/v1/prove", json={"client_id": "demo-enterprise", "model_id": "credit-risk-v1", "private_input": [10**20] + [0] * 15})
+    r_oob = client.post("/v1/prove", json={"client_id": "demo-enterprise", "model_id": "credit-risk-v1", "private_input": [10**20] + [0] * (dim - 1)})
     assert r_oob.status_code == 400
 
     # Valid proof fails caller-pinned model_id mismatch at /v1/verify

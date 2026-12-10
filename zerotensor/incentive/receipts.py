@@ -21,6 +21,7 @@ from zerotensor.incentive.scoring import (
     SubnetLedgerState,
     score_epoch,
 )
+from zerotensor.ml.models import has_archived_model
 from zerotensor.ml.prover import ZKMLProof
 from zerotensor.protocol.commitment import BatchCommitment, decode_commitment, encode_commitment
 from zerotensor.protocol.drand import EpochBeacon, generate_epoch_tasks
@@ -147,11 +148,17 @@ def replay_verify_receipt(
     Returns `(exact_match, max_abs_diff, recomputed_output)`.
     """
     effective_cfg = cfg if cfg is not None else (receipt.incentive_config or IncentiveConfig())
+    pinned_model_roots: dict[str, str] = {}
+    for sub in receipt.submissions:
+        for prf in sub.revealed_proofs.values():
+            if prf.model_id not in pinned_model_roots and has_archived_model(prf.model_id, prf.model_root):
+                pinned_model_roots[prf.model_id] = prf.model_root
     tasks = generate_epoch_tasks(
         netuid=receipt.netuid,
         beacon=receipt.beacon,
         count=receipt.task_count,
         model_ids=receipt.model_ids,
+        pinned_model_roots=pinned_model_roots or None,
     )
     out = score_epoch(
         netuid=receipt.netuid,

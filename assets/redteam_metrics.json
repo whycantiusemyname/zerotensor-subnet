@@ -2,36 +2,51 @@
   "crypto_benchmarks": [
     {
       "model_id": "credit-risk-v1",
-      "dims": "16->16->4",
-      "mac_gates": 368,
-      "batch_size": 24,
-      "baseline_prove_ms": 8.82,
-      "optimized_prove_ms": 3.26,
-      "verify_ms": 8.09,
-      "proof_bytes": 10271,
-      "speedup": 2.7
+      "dataset_name": "UCI Statlog German Credit",
+      "dims": "32->16->2",
+      "mac_gates": 592,
+      "test_accuracy_pct": 74.0,
+      "test_roc_auc": 0.772,
+      "batch_size": 32,
+      "single_core_prove_ms": 11.21,
+      "single_core_verify_ms": 10.5,
+      "verifier_speedup_1core": 1.07,
+      "prover_4core_amortized_ms": 3.67,
+      "prover_4core_speedup": 3.05,
+      "prover_4core_throughput_pps": 272.3,
+      "proof_bytes": 11724
     },
     {
       "model_id": "clinical-triage-v1",
-      "dims": "32->32->4",
-      "mac_gates": 1248,
-      "batch_size": 24,
-      "baseline_prove_ms": 11.42,
-      "optimized_prove_ms": 3.52,
-      "verify_ms": 12.75,
-      "proof_bytes": 14773,
-      "speedup": 3.24
+      "dataset_name": "UCI Wisconsin Breast Cancer Diagnostic",
+      "dims": "32->32->2",
+      "mac_gates": 1184,
+      "test_accuracy_pct": 99.12,
+      "test_roc_auc": 0.9957,
+      "batch_size": 32,
+      "single_core_prove_ms": 10.01,
+      "single_core_verify_ms": 8.53,
+      "verifier_speedup_1core": 1.17,
+      "prover_4core_amortized_ms": 3.31,
+      "prover_4core_speedup": 3.03,
+      "prover_4core_throughput_pps": 302.5,
+      "proof_bytes": 14772
     },
     {
       "model_id": "agent-guard-v1",
-      "dims": "32->64->8",
-      "mac_gates": 2752,
-      "batch_size": 24,
-      "baseline_prove_ms": 17.43,
-      "optimized_prove_ms": 5.07,
-      "verify_ms": 18.92,
-      "proof_bytes": 20058,
-      "speedup": 3.44
+      "dataset_name": "UCI Phishing Websites",
+      "dims": "32->128->2",
+      "mac_gates": 4736,
+      "test_accuracy_pct": 95.25,
+      "test_roc_auc": 0.9917,
+      "batch_size": 32,
+      "single_core_prove_ms": 22.55,
+      "single_core_verify_ms": 15.08,
+      "verifier_speedup_1core": 1.5,
+      "prover_4core_amortized_ms": 7.18,
+      "prover_4core_speedup": 3.14,
+      "prover_4core_throughput_pps": 139.2,
+      "proof_bytes": 29688
     }
   ],
   "sybil_curve": {
@@ -56,11 +71,11 @@
   },
   "attack_matrix": {
     "Honest Optimized": {
-      "weight_pct": 85.58,
+      "weight_pct": 83.72,
       "slashed": 0.0
     },
     "Honest Baseline": {
-      "weight_pct": 14.42,
+      "weight_pct": 16.28,
       "slashed": 0.0
     },
     "Proof Copier": {
@@ -133,18 +148,18 @@
       100.0
     ],
     "standing_champion_utility": [
-      1.98,
-      2.97,
-      4.95,
-      4.702,
-      4.467,
-      4.244,
-      4.032,
-      3.83,
-      3.639,
-      3.457,
-      4.95,
-      5.94
+      3.185,
+      4.778,
+      7.963,
+      7.565,
+      7.187,
+      6.827,
+      6.486,
+      6.162,
+      5.854,
+      5.561,
+      7.963,
+      9.556
     ]
   },
   "chart_path": "/mnt/d/ContestWorkspace/bittensor-subnet-hack/assets/zerotensor_benchmarks.png"

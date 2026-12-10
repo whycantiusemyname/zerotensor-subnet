@@ -135,33 +135,27 @@ class BlindingPoly:
         return out
 
 
-def _commit_hg_from_hex(c_g0_hex: str, c_coeffs_hex: Sequence[Sequence[str]], v: int) -> Point:
-    c_g0 = Point.from_hex(c_g0_hex)
+def _commit_hg_from_pts(c_g0: Point, c_coeffs: Sequence[Sequence[Point]], v: int) -> Point:
     pow_v = pow(2, v, N)
     pow_vm1 = pow(2, v - 1, N) if v >= 1 else 0
     acc = c_g0.mul(pow_v)
     if v >= 1:
-        sum_pts: list[Point] = []
-        for row in c_coeffs_hex:
-            for pt_hex in row:
-                sum_pts.append(Point.from_hex(pt_hex))
-        sum_c = Point.infinity()
-        for pt in sum_pts:
-            sum_c = sum_c.add(pt)
+        flat_pts = [pt for row in c_coeffs for pt in row]
+        sum_c = Pedersen.sum_points(flat_pts)
         acc = acc.add(sum_c.mul(pow_vm1))
     return acc
 
 
-def _commit_gr_from_hex(
-    c_g0_hex: str, c_coeffs_hex: Sequence[Sequence[str]], r: Sequence[int]
+def _commit_gr_from_pts(
+    c_g0: Point, c_coeffs: Sequence[Sequence[Point]], r: Sequence[int]
 ) -> Point:
-    points = [Point.from_hex(c_g0_hex)]
+    points = [c_g0]
     scalars = [1]
     for j, rj in enumerate(r):
         p = 1
-        for pt_hex in c_coeffs_hex[j]:
+        for pt in c_coeffs[j]:
             p = (p * rj) % N
-            points.append(Point.from_hex(pt_hex))
+            points.append(pt)
             scalars.append(p)
     return Pedersen.linear_combine(points, scalars)
 
@@ -263,7 +257,7 @@ def prove_linear_sumcheck(
 
     # 4. Schnorr zero-opening proving C_claim + alpha*C_{H_G} - H_star*G == r_init * H
     c_hg = Pedersen.commit(h_g, r_hg)
-    c_init_diff = c_claim.add(c_hg.mul(alpha)).sub(Pedersen.G.mul(h_star))
+    c_init_diff = c_claim.add(c_hg.mul(alpha)).sub(Pedersen.mul_g(h_star))
     r_init = (claim_blinding + alpha * r_hg) % N
     init_proof = prove_zero_opening(c_init_diff, r_init, transcript, label + b":init")
 
@@ -322,7 +316,7 @@ def prove_linear_sumcheck(
 
     c_x_eval = Pedersen.commit(x_eval, r_x_eval)
     c_gr = Pedersen.commit(g_r, r_gr)
-    c_final_diff = c_x_eval.mul(w_eval).add(c_gr.mul(alpha)).sub(Pedersen.G.mul(final_claim))
+    c_final_diff = c_x_eval.mul(w_eval).add(c_gr.mul(alpha)).sub(Pedersen.mul_g(final_claim))
     r_final = (w_eval * r_x_eval + alpha * r_gr) % N
     final_proof = prove_zero_opening(c_final_diff, r_final, transcript, label + b":final")
 
@@ -339,6 +333,78 @@ def prove_linear_sumcheck(
     return proof, r_challenges
 
 
+def verify_linear_sumcheck_with_eval(
+    w_pub: Sequence[int],
+    c_x_vec: Sequence[Point],
+    c_claim: Point,
+    proof: SumcheckProof,
+    transcript: Transcript,
+    label: bytes,
+) -> tuple[bool, list[int], Point | None]:
+    """
+    Verify linear inner-product ZK-Sumcheck deterministically in O(v) rounds + O(n) MLE eval.
+    Returns `(valid, r_challenges, c_x_eval)` so downstream GKR layers can reuse `c_x_eval`
+    directly without recomputing a redundant MSM!
+    """
+    n_len = len(w_pub)
+    if n_len != len(c_x_vec) or (n_len & (n_len - 1)) != 0 or n_len < 2:
+        return False, [], None
+    v = n_len.bit_length() - 1
+    if proof.degree != 2 or proof.v != v:
+        return False, [], None
+    if len(proof.c_g_coeffs_hex) != v or any(len(row) != 2 for row in proof.c_g_coeffs_hex):
+        return False, [], None
+    if len(proof.round_polys) != v or any(len(p) != 3 for p in proof.round_polys):
+        return False, [], None
+    if not (0 <= proof.h_star < N):
+        return False, [], None
+
+    transcript.append_point(label + b":c_claim", c_claim.to_bytes())
+
+    try:
+        c_g0 = Point.from_hex(proof.c_g0_hex)
+        c_g_pts = [[Point.from_hex(proof.c_g_coeffs_hex[j][t]) for t in range(2)] for j in range(v)]
+    except Exception:
+        return False, [], None
+
+    transcript.append_point(label + b":cg0", c_g0.to_bytes())
+    for j in range(v):
+        for t in range(2):
+            transcript.append_point(label + f":cg:{j}:{t}".encode(), c_g_pts[j][t].to_bytes())
+
+    alpha = transcript.challenge_scalar(label + b":alpha")
+    transcript.append_scalar(label + b":h_star", proof.h_star)
+
+    c_hg = _commit_hg_from_pts(c_g0, c_g_pts, v)
+    c_init_diff = c_claim.add(c_hg.mul(alpha)).sub(Pedersen.mul_g(proof.h_star))
+    if not verify_zero_opening(c_init_diff, proof.init_proof, transcript, label + b":init"):
+        return False, [], None
+
+    # Sumcheck round checks
+    expected_claim = proof.h_star
+    r_challenges: list[int] = []
+    for j, poly in enumerate(proof.round_polys):
+        if any(not (0 <= c < N) for c in poly):
+            return False, [], None
+        val0 = eval_poly(poly, 0)
+        val1 = eval_poly(poly, 1)
+        if (val0 + val1) % N != expected_claim:
+            return False, [], None
+        transcript.append_scalars(label + f":round:{j}".encode(), poly)
+        rj = transcript.challenge_scalar(label + f":r:{j}".encode())
+        r_challenges.append(rj)
+        expected_claim = eval_poly(poly, rj)
+
+    # Final Pedersen homomorphic check (single CFFI batched MSM)
+    w_eval = eval_mle(w_pub, r_challenges)
+    eq_r = eq_evals(r_challenges)
+    c_x_eval = Pedersen.linear_combine(c_x_vec, eq_r)
+    c_gr = _commit_gr_from_pts(c_g0, c_g_pts, r_challenges)
+    c_final_diff = c_x_eval.mul(w_eval).add(c_gr.mul(alpha)).sub(Pedersen.mul_g(expected_claim))
+    ok = verify_zero_opening(c_final_diff, proof.final_proof, transcript, label + b":final")
+    return ok, r_challenges, (c_x_eval if ok else None)
+
+
 def verify_linear_sumcheck(
     w_pub: Sequence[int],
     c_x_vec: Sequence[Point],
@@ -348,68 +414,9 @@ def verify_linear_sumcheck(
     label: bytes,
 ) -> tuple[bool, list[int]]:
     """Verify linear inner-product ZK-Sumcheck deterministically in O(v) rounds + O(n) MLE eval."""
-    n_len = len(w_pub)
-    if n_len != len(c_x_vec) or (n_len & (n_len - 1)) != 0 or n_len < 2:
-        return False, []
-    v = n_len.bit_length() - 1
-    if proof.degree != 2 or proof.v != v:
-        return False, []
-    if len(proof.c_g_coeffs_hex) != v or any(len(row) != 2 for row in proof.c_g_coeffs_hex):
-        return False, []
-    if len(proof.round_polys) != v or any(len(p) != 3 for p in proof.round_polys):
-        return False, []
-    if not (0 <= proof.h_star < N):
-        return False, []
-
-    transcript.append_point(label + b":c_claim", c_claim.to_bytes())
-
-    try:
-        transcript.append_point(label + b":cg0", Point.from_hex(proof.c_g0_hex).to_bytes())
-        for j in range(v):
-            for t in range(2):
-                transcript.append_point(
-                    label + f":cg:{j}:{t}".encode(),
-                    Point.from_hex(proof.c_g_coeffs_hex[j][t]).to_bytes(),
-                )
-    except Exception:
-        return False, []
-
-    alpha = transcript.challenge_scalar(label + b":alpha")
-    transcript.append_scalar(label + b":h_star", proof.h_star)
-
-    try:
-        c_hg = _commit_hg_from_hex(proof.c_g0_hex, proof.c_g_coeffs_hex, v)
-    except Exception:
-        return False, []
-    c_init_diff = c_claim.add(c_hg.mul(alpha)).sub(Pedersen.G.mul(proof.h_star))
-    if not verify_zero_opening(c_init_diff, proof.init_proof, transcript, label + b":init"):
-        return False, []
-
-    # Sumcheck round checks
-    expected_claim = proof.h_star
-    r_challenges: list[int] = []
-    for j, poly in enumerate(proof.round_polys):
-        if any(not (0 <= c < N) for c in poly):
-            return False, []
-        val0 = eval_poly(poly, 0)
-        val1 = eval_poly(poly, 1)
-        if (val0 + val1) % N != expected_claim:
-            return False, []
-        transcript.append_scalars(label + f":round:{j}".encode(), poly)
-        rj = transcript.challenge_scalar(label + f":r:{j}".encode())
-        r_challenges.append(rj)
-        expected_claim = eval_poly(poly, rj)
-
-    # Final Pedersen homomorphic check
-    w_eval = eval_mle(w_pub, r_challenges)
-    eq_r = eq_evals(r_challenges)
-    c_x_eval = Pedersen.linear_combine(c_x_vec, eq_r)
-    try:
-        c_gr = _commit_gr_from_hex(proof.c_g0_hex, proof.c_g_coeffs_hex, r_challenges)
-    except Exception:
-        return False, []
-    c_final_diff = c_x_eval.mul(w_eval).add(c_gr.mul(alpha)).sub(Pedersen.G.mul(expected_claim))
-    ok = verify_zero_opening(c_final_diff, proof.final_proof, transcript, label + b":final")
+    ok, r_challenges, _ = verify_linear_sumcheck_with_eval(
+        w_pub, c_x_vec, c_claim, proof, transcript, label
+    )
     return ok, r_challenges
 
 
@@ -461,7 +468,7 @@ def prove_quadratic_sumcheck(
     transcript.append_scalar(label + b":h_star", h_star)
 
     c_hg = Pedersen.commit(h_g, r_hg)
-    c_init_diff = c_claim.add(c_hg.mul(alpha)).sub(Pedersen.G.mul(h_star))
+    c_init_diff = c_claim.add(c_hg.mul(alpha)).sub(Pedersen.mul_g(h_star))
     r_init = (claim_blinding + alpha * r_hg) % N
     init_proof = prove_zero_opening(c_init_diff, r_init, transcript, label + b":init")
 
@@ -542,7 +549,7 @@ def prove_quadratic_sumcheck(
         c_sq.mul(w2)
         .add(c_z_eval.mul(w1))
         .add(c_gr.mul(alpha))
-        .sub(Pedersen.G.mul(final_claim))
+        .sub(Pedersen.mul_g(final_claim))
     )
     r_final = (w2 * r_sq + w1 * r_z_eval + alpha * r_gr) % N
     final_proof = prove_zero_opening(c_final_diff, r_final, transcript, label + b":final")
@@ -562,6 +569,97 @@ def prove_quadratic_sumcheck(
     return proof, r_challenges
 
 
+def verify_quadratic_sumcheck_with_eval(
+    r_a: Sequence[int],
+    c2: int,
+    c1: int,
+    c_z_vec: Sequence[Point],
+    c_claim: Point,
+    proof: SumcheckProof,
+    transcript: Transcript,
+    label: bytes,
+) -> tuple[bool, list[int], Point | None]:
+    """
+    Verify degree-3 quadratic activation ZK-Sumcheck + Okamoto Square proof.
+    Returns `(valid, r_challenges, c_z_eval)` so downstream GKR Layer-1 verification
+    reuses `c_z_eval` without a redundant MSM!
+    """
+    n_len = len(c_z_vec)
+    if (n_len & (n_len - 1)) != 0 or n_len < 2:
+        return False, [], None
+    v = n_len.bit_length() - 1
+    if len(r_a) != v:
+        return False, [], None
+    if proof.degree != 3 or proof.v != v:
+        return False, [], None
+    if proof.c_sq_hex is None or proof.square_proof is None:
+        return False, [], None
+    if len(proof.c_g_coeffs_hex) != v or any(len(row) != 3 for row in proof.c_g_coeffs_hex):
+        return False, [], None
+    if len(proof.round_polys) != v or any(len(p) != 4 for p in proof.round_polys):
+        return False, [], None
+    if not (0 <= proof.h_star < N):
+        return False, [], None
+
+    transcript.append_point(label + b":c_claim", c_claim.to_bytes())
+    transcript.append_scalars(label + b":r_a", r_a)
+    transcript.append_scalars(label + b":act_c", (c2 % N, c1 % N))
+
+    try:
+        c_g0 = Point.from_hex(proof.c_g0_hex)
+        c_g_pts = [[Point.from_hex(proof.c_g_coeffs_hex[j][t]) for t in range(3)] for j in range(v)]
+    except Exception:
+        return False, [], None
+
+    transcript.append_point(label + b":cg0", c_g0.to_bytes())
+    for j in range(v):
+        for t in range(3):
+            transcript.append_point(label + f":cg:{j}:{t}".encode(), c_g_pts[j][t].to_bytes())
+
+    alpha = transcript.challenge_scalar(label + b":alpha")
+    transcript.append_scalar(label + b":h_star", proof.h_star)
+
+    c_hg = _commit_hg_from_pts(c_g0, c_g_pts, v)
+    c_init_diff = c_claim.add(c_hg.mul(alpha)).sub(Pedersen.mul_g(proof.h_star))
+    if not verify_zero_opening(c_init_diff, proof.init_proof, transcript, label + b":init"):
+        return False, [], None
+
+    expected_claim = proof.h_star
+    r_challenges: list[int] = []
+    for j, poly in enumerate(proof.round_polys):
+        if any(not (0 <= c < N) for c in poly):
+            return False, [], None
+        if (eval_poly(poly, 0) + eval_poly(poly, 1)) % N != expected_claim:
+            return False, [], None
+        transcript.append_scalars(label + f":round:{j}".encode(), poly)
+        rj = transcript.challenge_scalar(label + f":r:{j}".encode())
+        r_challenges.append(rj)
+        expected_claim = eval_poly(poly, rj)
+
+    eq_eval = eq_point(r_a, r_challenges)
+    eq_r = eq_evals(r_challenges)
+    c_z_eval = Pedersen.linear_combine(c_z_vec, eq_r)
+    try:
+        c_sq = Point.from_hex(proof.c_sq_hex)
+    except Exception:
+        return False, [], None
+    c_gr = _commit_gr_from_pts(c_g0, c_g_pts, r_challenges)
+
+    if not verify_square(c_z_eval, c_sq, proof.square_proof, transcript, label + b":sq"):
+        return False, [], None
+
+    w2 = (eq_eval * (c2 % N)) % N
+    w1 = (eq_eval * (c1 % N)) % N
+    c_final_diff = (
+        c_sq.mul(w2)
+        .add(c_z_eval.mul(w1))
+        .add(c_gr.mul(alpha))
+        .sub(Pedersen.mul_g(expected_claim))
+    )
+    ok = verify_zero_opening(c_final_diff, proof.final_proof, transcript, label + b":final")
+    return ok, r_challenges, (c_z_eval if ok else None)
+
+
 def verify_quadratic_sumcheck(
     r_a: Sequence[int],
     c2: int,
@@ -573,80 +671,7 @@ def verify_quadratic_sumcheck(
     label: bytes,
 ) -> tuple[bool, list[int]]:
     """Verify degree-3 quadratic activation ZK-Sumcheck + Okamoto Square proof."""
-    n_len = len(c_z_vec)
-    if (n_len & (n_len - 1)) != 0 or n_len < 2:
-        return False, []
-    v = n_len.bit_length() - 1
-    if len(r_a) != v:
-        return False, []
-    if proof.degree != 3 or proof.v != v:
-        return False, []
-    if proof.c_sq_hex is None or proof.square_proof is None:
-        return False, []
-    if len(proof.c_g_coeffs_hex) != v or any(len(row) != 3 for row in proof.c_g_coeffs_hex):
-        return False, []
-    if len(proof.round_polys) != v or any(len(p) != 4 for p in proof.round_polys):
-        return False, []
-    if not (0 <= proof.h_star < N):
-        return False, []
-
-    transcript.append_point(label + b":c_claim", c_claim.to_bytes())
-    transcript.append_scalars(label + b":r_a", r_a)
-    transcript.append_scalars(label + b":act_c", (c2 % N, c1 % N))
-
-    try:
-        transcript.append_point(label + b":cg0", Point.from_hex(proof.c_g0_hex).to_bytes())
-        for j in range(v):
-            for t in range(3):
-                transcript.append_point(
-                    label + f":cg:{j}:{t}".encode(),
-                    Point.from_hex(proof.c_g_coeffs_hex[j][t]).to_bytes(),
-                )
-    except Exception:
-        return False, []
-
-    alpha = transcript.challenge_scalar(label + b":alpha")
-    transcript.append_scalar(label + b":h_star", proof.h_star)
-
-    try:
-        c_hg = _commit_hg_from_hex(proof.c_g0_hex, proof.c_g_coeffs_hex, v)
-    except Exception:
-        return False, []
-    c_init_diff = c_claim.add(c_hg.mul(alpha)).sub(Pedersen.G.mul(proof.h_star))
-    if not verify_zero_opening(c_init_diff, proof.init_proof, transcript, label + b":init"):
-        return False, []
-
-    expected_claim = proof.h_star
-    r_challenges: list[int] = []
-    for j, poly in enumerate(proof.round_polys):
-        if any(not (0 <= c < N) for c in poly):
-            return False, []
-        if (eval_poly(poly, 0) + eval_poly(poly, 1)) % N != expected_claim:
-            return False, []
-        transcript.append_scalars(label + f":round:{j}".encode(), poly)
-        rj = transcript.challenge_scalar(label + f":r:{j}".encode())
-        r_challenges.append(rj)
-        expected_claim = eval_poly(poly, rj)
-
-    eq_eval = eq_point(r_a, r_challenges)
-    eq_r = eq_evals(r_challenges)
-    c_z_eval = Pedersen.linear_combine(c_z_vec, eq_r)
-    try:
-        c_sq = Point.from_hex(proof.c_sq_hex)
-        c_gr = _commit_gr_from_hex(proof.c_g0_hex, proof.c_g_coeffs_hex, r_challenges)
-    except Exception:
-        return False, []
-
-    if not verify_square(c_z_eval, c_sq, proof.square_proof, transcript, label + b":sq"):
-        return False, []
-
-    w2 = (eq_eval * (c2 % N)) % N
-    w1 = (eq_eval * (c1 % N)) % N
-    c_final_diff = (
-        c_sq.mul(w2)
-        .add(c_z_eval.mul(w1))
-        .add(c_gr.mul(alpha))
-        .sub(Pedersen.G.mul(expected_claim))
+    ok, r_challenges, _ = verify_quadratic_sumcheck_with_eval(
+        r_a, c2, c1, c_z_vec, c_claim, proof, transcript, label
     )
-    ok = verify_zero_opening(c_final_diff, proof.final_proof, transcript, label + b":final")
     return ok, r_challenges

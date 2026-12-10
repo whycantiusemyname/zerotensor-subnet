@@ -34,8 +34,8 @@ from zerotensor.crypto.zk_sumcheck import (
     SumcheckProof,
     prove_linear_sumcheck,
     prove_quadratic_sumcheck,
-    verify_linear_sumcheck,
-    verify_quadratic_sumcheck,
+    verify_linear_sumcheck_with_eval,
+    verify_quadratic_sumcheck_with_eval,
 )
 from zerotensor.ml.models import QuantizedMLP, get_model
 
@@ -70,9 +70,10 @@ class ZKMLProof:
     layer2_proof: SumcheckProof
     activation_proof: SumcheckProof
     layer1_proof: SumcheckProof
+    protocol_version: str = "zt2-gkr"
 
     def to_dict(self) -> dict[str, object]:
-        return {
+        d: dict[str, object] = {
             "mid": self.model_id,
             "mroot": self.model_root,
             "tid": self.task_id,
@@ -88,6 +89,9 @@ class ZKMLProof:
             "act": self.activation_proof.to_dict(),
             "l1": self.layer1_proof.to_dict(),
         }
+        if self.protocol_version != "zt1":
+            d["pv"] = self.protocol_version
+        return d
 
     def to_bytes(self) -> bytes:
         return json.dumps(self.to_dict(), separators=(",", ":"), sort_keys=True).encode("utf-8")
@@ -120,6 +124,7 @@ class ZKMLProof:
             layer2_proof=SumcheckProof.from_dict(d["l2"]),  # type: ignore[arg-type]
             activation_proof=SumcheckProof.from_dict(d["act"]),  # type: ignore[arg-type]
             layer1_proof=SumcheckProof.from_dict(d["l1"]),  # type: ignore[arg-type]
+            protocol_version=str(d.get("pv", "zt1")),
         )
 
     @classmethod
@@ -142,14 +147,13 @@ class VerificationResult:
 def _fold_matrix_rows(
     matrix: Sequence[Sequence[int]], row_weights: Sequence[int]
 ) -> list[int]:
-    """Compute w_folded[c] = sum_r row_weights[r] * matrix[r][c] mod N."""
+    """Compute w_folded[c] = sum_r row_weights[r] * matrix[r][c] mod N (small-weight fast path)."""
     cols = len(matrix[0])
     out = [0] * cols
-    for r_idx, w_r in enumerate(row_weights):
-        row = matrix[r_idx]
+    for w_r, row in zip(row_weights, matrix):
         for c_idx in range(cols):
-            out[c_idx] = (out[c_idx] + w_r * (row[c_idx] % N)) % N
-    return out
+            out[c_idx] += w_r * row[c_idx]
+    return [v % N for v in out]
 
 
 _SHARED_POOL: ThreadPoolExecutor | None = None
@@ -245,8 +249,8 @@ def prove_inference(
     w2_folded = _fold_matrix_rows(model.w2, eq_out)
     b2_field = [int_to_field(v) for v in model.b2]
     claim2 = (eval_mle(y_f, r_out) - eval_mle(b2_field, r_out)) % N
-    c_claim2 = Pedersen.G.mul(claim2)
-    l2_proof, _ = prove_linear_sumcheck(
+    c_claim2 = Pedersen.mul_g(claim2)
+    l2_proof, r_l2 = prove_linear_sumcheck(
         w_pub=w2_folded,
         x_priv=a1_f,
         x_blindings=r_a1,
@@ -257,15 +261,15 @@ def prove_inference(
         label=b"L2",
     )
 
-    # --- Stage 2: Quadratic Activation ZK-Sumcheck (a1 = c2*z1^2 + c1*z1 + c0) ---
-    r_act = tr.challenge_vector(b"r_act", num_vars(model.hidden_dim))
+    # --- Stage 2: GKR-Chained Quadratic Activation ZK-Sumcheck (a1 = c2*z1^2 + c1*z1 + c0) ---
+    # Chains directly from Layer 2's random Fiat-Shamir evaluation point r_l2 so the Verifier
+    # reuses C_{a1~(r_l2)} with ZERO redundant MSM!
+    r_act = r_l2
     eq_act = eq_evals(r_act)
     claim_act = (eval_mle(a1_f, r_act) - int_to_field(model.act_c0)) % N
-    r_claim_act = 0
-    for eq_i, ra_i in zip(eq_act, r_a1):
-        r_claim_act = (r_claim_act + eq_i * ra_i) % N
+    r_claim_act = sum(eq_i * ra_i for eq_i, ra_i in zip(eq_act, r_a1)) % N
     c_claim_act = Pedersen.commit(claim_act, r_claim_act)
-    act_proof, _ = prove_quadratic_sumcheck(
+    act_proof, r_act_out = prove_quadratic_sumcheck(
         r_a=r_act,
         c2=int_to_field(model.act_c2),
         c1=int_to_field(model.act_c1),
@@ -278,15 +282,15 @@ def prove_inference(
         label=b"ACT",
     )
 
-    # --- Stage 3: Layer 1 Linear ZK-Sumcheck (z1 = W1 @ x + b1) ---
-    r_l1 = tr.challenge_vector(b"r_l1", num_vars(model.hidden_dim))
+    # --- Stage 3: GKR-Chained Layer 1 Linear ZK-Sumcheck (z1 = W1 @ x + b1) ---
+    # Chains directly from Activation's random Fiat-Shamir point r_act_out so the Verifier
+    # reuses C_{z1~(r_act_out)} with ZERO redundant MSM!
+    r_l1 = r_act_out
     eq_l1 = eq_evals(r_l1)
     w1_folded = _fold_matrix_rows(model.w1, eq_l1)
     b1_field = [int_to_field(v) for v in model.b1]
     claim1 = (eval_mle(z1_f, r_l1) - eval_mle(b1_field, r_l1)) % N
-    r_claim1 = 0
-    for eq_i, rz_i in zip(eq_l1, r_z1):
-        r_claim1 = (r_claim1 + eq_i * rz_i) % N
+    r_claim1 = sum(eq_i * rz_i for eq_i, rz_i in zip(eq_l1, r_z1)) % N
     c_claim1 = Pedersen.commit(claim1, r_claim1)
     l1_proof, _ = prove_linear_sumcheck(
         w_pub=w1_folded,
@@ -314,6 +318,7 @@ def prove_inference(
         layer2_proof=l2_proof,
         activation_proof=act_proof,
         layer1_proof=l1_proof,
+        protocol_version="zt2-gkr",
     )
 
 
@@ -328,8 +333,8 @@ def verify_inference(
     100% Bit-Exact Deterministic Verifier (zero floating-point arithmetic, zero private witness).
     """
     t0 = time.perf_counter()
-    raw = proof.to_bytes()
-    pbytes = len(raw)
+    # Exact UTF-8 JSON length without unnecessary key sorting (identical byte count to to_bytes())
+    pbytes = len(json.dumps(proof.to_dict(), separators=(",", ":")).encode("utf-8"))
 
     def _fail(reason: str) -> VerificationResult:
         return VerificationResult(
@@ -406,14 +411,17 @@ def verify_inference(
     for p in c_a1:
         tr.append_point(b"ca1", p.to_bytes())
 
+    if proof.protocol_version not in ("zt1", "zt2-gkr"):
+        return _fail("unsupported_protocol_version")
+
     # Verify Stage 1: Layer 2
     r_out = tr.challenge_vector(b"r_out", num_vars(model.output_dim))
     eq_out = eq_evals(r_out)
     w2_folded = _fold_matrix_rows(model.w2, eq_out)
     b2_field = [int_to_field(v) for v in model.b2]
     claim2 = (eval_mle(y_f, r_out) - eval_mle(b2_field, r_out)) % N
-    c_claim2 = Pedersen.G.mul(claim2)
-    ok_l2, _ = verify_linear_sumcheck(
+    c_claim2 = Pedersen.mul_g(claim2)
+    ok_l2, r_l2, c_a1_eval_l2 = verify_linear_sumcheck_with_eval(
         w_pub=w2_folded,
         c_x_vec=c_a1,
         c_claim=c_claim2,
@@ -421,15 +429,18 @@ def verify_inference(
         transcript=tr,
         label=b"L2",
     )
-    if not ok_l2:
+    if not ok_l2 or c_a1_eval_l2 is None:
         return _fail("layer2_sumcheck_failed")
 
     # Verify Stage 2: Quadratic Activation
-    r_act = tr.challenge_vector(b"r_act", num_vars(model.hidden_dim))
-    eq_act = eq_evals(r_act)
-    c_a1_eval = Pedersen.linear_combine(c_a1, eq_act)
-    c_claim_act = c_a1_eval.sub(Pedersen.G.mul(int_to_field(model.act_c0)))
-    ok_act, _ = verify_quadratic_sumcheck(
+    if proof.protocol_version == "zt2-gkr":
+        r_act = r_l2
+        c_a1_eval = c_a1_eval_l2
+    else:
+        r_act = tr.challenge_vector(b"r_act", num_vars(model.hidden_dim))
+        c_a1_eval = Pedersen.linear_combine(c_a1, eq_evals(r_act))
+    c_claim_act = c_a1_eval.sub(Pedersen.mul_g(int_to_field(model.act_c0)))
+    ok_act, r_act_out, c_z1_eval_act = verify_quadratic_sumcheck_with_eval(
         r_a=r_act,
         c2=int_to_field(model.act_c2),
         c1=int_to_field(model.act_c1),
@@ -439,17 +450,21 @@ def verify_inference(
         transcript=tr,
         label=b"ACT",
     )
-    if not ok_act:
+    if not ok_act or c_z1_eval_act is None:
         return _fail("activation_sumcheck_failed")
 
     # Verify Stage 3: Layer 1
-    r_l1 = tr.challenge_vector(b"r_l1", num_vars(model.hidden_dim))
+    if proof.protocol_version == "zt2-gkr":
+        r_l1 = r_act_out
+        c_z1_eval = c_z1_eval_act
+    else:
+        r_l1 = tr.challenge_vector(b"r_l1", num_vars(model.hidden_dim))
+        c_z1_eval = Pedersen.linear_combine(c_z1, eq_evals(r_l1))
     eq_l1 = eq_evals(r_l1)
     w1_folded = _fold_matrix_rows(model.w1, eq_l1)
     b1_field = [int_to_field(v) for v in model.b1]
-    c_z1_eval = Pedersen.linear_combine(c_z1, eq_l1)
-    c_claim1 = c_z1_eval.sub(Pedersen.G.mul(eval_mle(b1_field, r_l1)))
-    ok_l1, _ = verify_linear_sumcheck(
+    c_claim1 = c_z1_eval.sub(Pedersen.mul_g(eval_mle(b1_field, r_l1)))
+    ok_l1, _, _ = verify_linear_sumcheck_with_eval(
         w_pub=w1_folded,
         c_x_vec=c_x,
         c_claim=c_claim1,

@@ -17,12 +17,14 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import dataclass
+from functools import cached_property
 from pathlib import Path
 from typing import Sequence
 
 from zerotensor.crypto.field import N, field_to_signed_int, int_to_field
 
 TRAINED_WEIGHTS_PATH = Path(__file__).resolve().parent / "trained_weights.json"
+ARCHIVED_WEIGHTS_PATH = Path(__file__).resolve().parent / "archived_weights.json"
 
 
 def _deterministic_int_matrix(
@@ -75,6 +77,9 @@ class QuantizedMLP:
     class_labels: tuple[str, ...]
     test_accuracy: float | None = None
     test_macro_f1: float | None = None
+    test_roc_auc: float | None = None
+    dataset_name: str | None = None
+    dataset_source: str | None = None
 
     @property
     def mac_complexity(self) -> int:
@@ -90,7 +95,7 @@ class QuantizedMLP:
         """Normalized work unit relative to 16x16x4 baseline (~368 gates = 1.0 unit)."""
         return round(self.mac_complexity / 368.0, 4)
 
-    @property
+    @cached_property
     def model_root(self) -> str:
         """Deterministic SHA-256 commitment to all model architecture & quantized weights."""
         payload = json.dumps(
@@ -213,44 +218,91 @@ def _build_genesis_models() -> dict[str, QuantizedMLP]:
     return {m.model_id: m for m in models}
 
 
+def _deserialize_model(d: dict[str, object]) -> QuantizedMLP:
+    return QuantizedMLP(
+        model_id=str(d["model_id"]),
+        domain=str(d["domain"]),
+        description=str(d["description"]),
+        input_dim=int(d["input_dim"]),  # type: ignore[arg-type]
+        hidden_dim=int(d["hidden_dim"]),  # type: ignore[arg-type]
+        output_dim=int(d["output_dim"]),  # type: ignore[arg-type]
+        w1=tuple(tuple(int(v) for v in row) for row in d["w1"]),  # type: ignore[union-attr]
+        b1=tuple(int(v) for v in d["b1"]),  # type: ignore[union-attr]
+        act_c2=int(d["act_c2"]),  # type: ignore[arg-type]
+        act_c1=int(d["act_c1"]),  # type: ignore[arg-type]
+        act_c0=int(d["act_c0"]),  # type: ignore[arg-type]
+        w2=tuple(tuple(int(v) for v in row) for row in d["w2"]),  # type: ignore[union-attr]
+        b2=tuple(int(v) for v in d["b2"]),  # type: ignore[union-attr]
+        class_labels=tuple(str(c) for c in d["class_labels"]),  # type: ignore[union-attr]
+        test_accuracy=float(d["test_accuracy"]) if d.get("test_accuracy") is not None else None,  # type: ignore[arg-type]
+        test_macro_f1=float(d["test_macro_f1"]) if d.get("test_macro_f1") is not None else None,  # type: ignore[arg-type]
+        test_roc_auc=float(d["test_roc_auc"]) if d.get("test_roc_auc") is not None else None,  # type: ignore[arg-type]
+        dataset_name=str(d["dataset_name"]) if d.get("dataset_name") is not None else None,
+        dataset_source=str(d["dataset_source"]) if d.get("dataset_source") is not None else None,
+    )
+
+
 def _load_qat_trained_registry() -> dict[str, QuantizedMLP]:
     """Load real QAT-trained INT8 weights from `trained_weights.json`, falling back to genesis."""
     genesis = _build_genesis_models()
     if not TRAINED_WEIGHTS_PATH.exists():
         return genesis
     raw = json.loads(TRAINED_WEIGHTS_PATH.read_text(encoding="utf-8"))
-    out: dict[str, QuantizedMLP] = {}
-    for mid, d in raw.items():
-        out[mid] = QuantizedMLP(
-            model_id=str(d["model_id"]),
-            domain=str(d["domain"]),
-            description=str(d["description"]),
-            input_dim=int(d["input_dim"]),
-            hidden_dim=int(d["hidden_dim"]),
-            output_dim=int(d["output_dim"]),
-            w1=tuple(tuple(int(v) for v in row) for row in d["w1"]),
-            b1=tuple(int(v) for v in d["b1"]),
-            act_c2=int(d["act_c2"]),
-            act_c1=int(d["act_c1"]),
-            act_c0=int(d["act_c0"]),
-            w2=tuple(tuple(int(v) for v in row) for row in d["w2"]),
-            b2=tuple(int(v) for v in d["b2"]),
-            class_labels=tuple(str(c) for c in d["class_labels"]),
-            test_accuracy=float(d["test_accuracy"]) if d.get("test_accuracy") is not None else None,
-            test_macro_f1=float(d["test_macro_f1"]) if d.get("test_macro_f1") is not None else None,
-        )
-    return out
+    return {mid: _deserialize_model(d) for mid, d in raw.items()}
+
+
+class _LazyArchivedRegistry(dict[tuple[str, str], QuantizedMLP]):
+    """Lazily loads archived historical models (genesis v1 + QAT v2) on first lookup."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._loaded = False
+
+    def _ensure_loaded(self) -> None:
+        if self._loaded:
+            return
+        self._loaded = True
+        for m in _GENESIS_MODELS.values():
+            super().__setitem__((m.model_id, m.model_root), m)
+        if ARCHIVED_WEIGHTS_PATH.exists():
+            raw = json.loads(ARCHIVED_WEIGHTS_PATH.read_text(encoding="utf-8"))
+            for entry in raw:
+                m = _deserialize_model(entry)
+                super().__setitem__((m.model_id, m.model_root), m)
+
+    def get(self, key: tuple[str, str], default: QuantizedMLP | None = None) -> QuantizedMLP | None:  # type: ignore[override]
+        self._ensure_loaded()
+        return super().get(key, default)
+
+    def __contains__(self, key: object) -> bool:
+        self._ensure_loaded()
+        return super().__contains__(key)
+
+    def __getitem__(self, key: tuple[str, str]) -> QuantizedMLP:
+        self._ensure_loaded()
+        return super().__getitem__(key)
+
+    def __len__(self) -> int:
+        self._ensure_loaded()
+        return super().__len__()
+
+    def items(self):  # type: ignore[override]
+        self._ensure_loaded()
+        return super().items()
 
 
 _GENESIS_MODELS: dict[str, QuantizedMLP] = _build_genesis_models()
 MODEL_REGISTRY: dict[str, QuantizedMLP] = _load_qat_trained_registry()
-ARCHIVED_MODEL_BY_ROOT: dict[tuple[str, str], QuantizedMLP] = {
-    (m.model_id, m.model_root): m for m in _GENESIS_MODELS.values()
-}
+ARCHIVED_MODEL_BY_ROOT: dict[tuple[str, str], QuantizedMLP] = _LazyArchivedRegistry()
+
+
+def has_archived_model(model_id: str, model_root: str) -> bool:
+    """Return True if `(model_id, model_root)` matches an archived historical protocol model."""
+    return (model_id, model_root) in ARCHIVED_MODEL_BY_ROOT
 
 
 def get_model(model_id: str, *, model_root: str | None = None) -> QuantizedMLP:
-    """Return active QAT-trained model, or archived genesis model if matching a pinned historical root."""
+    """Return active QAT-trained model, or archived historical model if matching a pinned root."""
     if model_id not in MODEL_REGISTRY:
         raise KeyError(f"Unknown model_id '{model_id}'. Available: {list(MODEL_REGISTRY)}")
     active = MODEL_REGISTRY[model_id]

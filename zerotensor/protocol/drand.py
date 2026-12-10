@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import hashlib
 from dataclasses import dataclass
-from typing import Sequence
+from typing import Mapping, Sequence
 
 import httpx
 
@@ -150,6 +150,7 @@ def generate_epoch_tasks(
     beacon: EpochBeacon,
     count: int = 8,
     model_ids: Sequence[str] | None = None,
+    pinned_model_roots: Mapping[str, str] | None = None,
 ) -> list[InferenceTask]:
     """
     Deterministically generate `count` ordered proving tasks for `beacon`.
@@ -164,7 +165,9 @@ def generate_epoch_tasks(
         seed_bytes = hashlib.blake2b(seed_str.encode("utf-8"), digest_size=32).digest()
         # Deterministic balanced cyclic rotation across model families (eliminates random complexity variance!)
         model_idx = (beacon.epoch + idx) % len(pool)
-        model: QuantizedMLP = get_model(pool[model_idx])
+        mid = pool[model_idx]
+        pinned_root = pinned_model_roots.get(mid) if pinned_model_roots else None
+        model: QuantizedMLP = get_model(mid, model_root=pinned_root)
         task_id = f"ep{beacon.epoch}-t{idx:02d}-{seed_bytes.hex()[:10]}"
         x_signed, x_blindings, c_x_hex = _derive_task_input_and_blindings(
             seed_bytes, model.input_dim

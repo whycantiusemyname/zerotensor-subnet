@@ -4,17 +4,22 @@ ZeroTensor Enterprise Private-Inference Proving Gateway (FastAPI).
 Demonstrates the commercial non-emission demand loop (Gamma / Alpha-Burn Credits):
 - Thread-safe `AlphaBurnLedger` with strict credit enforcement (unknown clients default to 0.0!).
 - Bounded quantized inputs `[-32768, 32767]` to prevent mod-N wraparound / bigint DoS.
+- Real HTTP routing to remote ZeroTensor Miner Axons (`POST /zt/v1/prove`) when `miner_urls`
+  (or `ZEROTENSOR_MINER_URL` / `ZEROTENSOR_MINER_URLS`) are configured, followed by full
+  cryptographic verification on the gateway before returning the proof to the caller.
 - Pre-parse byte-cap (`MAX_PROOF_BYTES`) + optional caller-pinned context verification on `/v1/verify`.
 """
 
 from __future__ import annotations
 
 import json
+import os
 import threading
 import time
 import uuid
 from dataclasses import dataclass, field
-from typing import Any
+from pathlib import Path
+from typing import Any, Sequence
 
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
@@ -28,13 +33,40 @@ from zerotensor.ml.prover import (
     prove_inference,
     verify_inference,
 )
+from zerotensor.subnet.axon_server import DendriteHTTPClient
 
 MAX_PRIVATE_FEATURE_ABS: int = 32_767
+_DEFAULT_EVM_RECEIPT = Path(__file__).resolve().parents[2] / "receipts" / "subtensor_evm_chain945_proof.json"
+
+
+def _resolve_miner_urls(miner_urls: Sequence[str] | None) -> list[str]:
+    if miner_urls is not None:
+        return [u.strip().rstrip("/") for u in miner_urls if u and u.strip()]
+    raw = os.getenv("ZEROTENSOR_MINER_URLS") or os.getenv("ZEROTENSOR_MINER_URL") or ""
+    return [u.strip().rstrip("/") for u in raw.split(",") if u.strip()]
+
+
+def _resolve_evm_hub_address(evm_hub_address: str | None) -> str | None:
+    if evm_hub_address:
+        return evm_hub_address.strip()
+    env_addr = os.getenv("ZEROTENSOR_EVM_HUB_ADDRESS")
+    if env_addr and env_addr.strip():
+        return env_addr.strip()
+    try:
+        if _DEFAULT_EVM_RECEIPT.exists():
+            data = json.loads(_DEFAULT_EVM_RECEIPT.read_text(encoding="utf-8"))
+            for key in ("contract_address", "evm_hub_address", "hub_address", "address"):
+                val = data.get(key)
+                if isinstance(val, str) and val.startswith("0x") and len(val) == 42:
+                    return val
+    except Exception:
+        pass
+    return None
 
 
 @dataclass
 class AlphaBurnLedger:
-    """Thread-safe tracker converting external enterprise proving fees into ZeroTensor Alpha burns."""
+    """Thread-safe testnet credit ledger converting enterprise proving fees into Alpha-burn accounting."""
 
     credit_price_alpha_per_mac_unit: float = 0.05
     total_jobs_proved: int = 0
@@ -65,6 +97,7 @@ class AlphaBurnLedger:
     def snapshot(self) -> dict[str, Any]:
         with self._lock:
             return {
+                "ledger_mode": "testnet_alpha_credit_ledger",
                 "total_jobs_proved": self.total_jobs_proved,
                 "total_jobs_verified": self.total_jobs_verified,
                 "total_alpha_burned": self.total_alpha_burned,
@@ -92,30 +125,61 @@ class VerifyRequest(BaseModel):
     expected_drand_beacon: str | None = None
 
 
-def create_app() -> FastAPI:
+def create_app(
+    *,
+    miner_urls: Sequence[str] | None = None,
+    evm_hub_address: str | None = None,
+    miner_timeout_s: float = 15.0,
+) -> FastAPI:
     ledger = AlphaBurnLedger()
+    configured_miners = _resolve_miner_urls(miner_urls)
+    resolved_evm_hub = _resolve_evm_hub_address(evm_hub_address)
+    dendrite = DendriteHTTPClient(timeout_s=miner_timeout_s)
+    rr_lock = threading.Lock()
+    rr_cursor = {"idx": 0}
+
+    def _next_miner_url() -> str | None:
+        if not configured_miners:
+            return None
+        with rr_lock:
+            url = configured_miners[rr_cursor["idx"] % len(configured_miners)]
+            rr_cursor["idx"] += 1
+            return url
+
     api = FastAPI(
         title="ZeroTensor ZK-ML Private Inference Gateway",
-        version="0.1.0",
+        version="0.2.0",
         description="Verifiable zero-knowledge ML inference API backed by Bittensor ZeroTensor miners.",
     )
     api.state.ledger = ledger
+    api.state.miner_urls = configured_miners
+    api.state.evm_hub_address = resolved_evm_hub
 
     @api.get("/v1/status")
     def status() -> dict[str, Any]:
         return {
             "service": "zerotensor-gateway",
             "status": "ok",
+            "execution_mode": "remote_miner_axon" if configured_miners else "local_prover_fallback",
+            "miner_endpoints": list(configured_miners),
+            "ledger_note": "In-process testnet Alpha-burn credit ledger (off-chain metering with optional Subtensor EVM settlement hub).",
+            "subtensor_evm_hub": {
+                "chain_id": 945 if resolved_evm_hub else None,
+                "contract_address": resolved_evm_hub,
+            },
             "models": [
                 {
                     "model_id": m.model_id,
                     "domain": m.domain,
+                    "dataset_name": m.dataset_name,
+                    "dataset_source": m.dataset_source,
                     "dims": [m.input_dim, m.hidden_dim, m.output_dim],
                     "mac_complexity": m.mac_complexity,
                     "complexity_weight": m.complexity_weight,
                     "model_root": m.model_root,
                     "test_accuracy": m.test_accuracy,
                     "test_macro_f1": m.test_macro_f1,
+                    "test_roc_auc": m.test_roc_auc,
                 }
                 for m in list_models()
             ],
@@ -143,28 +207,74 @@ def create_app() -> FastAPI:
         task_id = f"gw-{uuid.uuid4().hex[:12]}"
         t0 = time.perf_counter()
         c_x_hex, x_blindings = commit_private_input(req.private_input)
-        ctx = ProofContext(
-            netuid=req.netuid,
-            epoch=req.epoch,
-            drand_beacon=req.drand_beacon,
-            task_id=task_id,
-            miner_hotkey=req.miner_hotkey,
-            model_id=req.model_id,
-        )
-        proof = prove_inference(
-            model=model,
-            x_signed=req.private_input,
-            ctx=ctx,
-            x_commitments_hex=c_x_hex,
-            x_blindings=x_blindings,
-            mode=req.mode,
-        )
-        prove_ms = (time.perf_counter() - t0) * 1000.0
-        ver = verify_inference(proof, ctx, expected_c_x_hex=c_x_hex)
+
+        miner_endpoint = _next_miner_url()
+        if miner_endpoint is not None:
+            execution_mode = "remote_miner_axon"
+            try:
+                remote = dendrite.prove_single(
+                    miner_endpoint,
+                    netuid=req.netuid,
+                    epoch=req.epoch,
+                    drand_beacon=req.drand_beacon,
+                    task_id=task_id,
+                    model_id=req.model_id,
+                    private_input=req.private_input,
+                    c_x_hex=c_x_hex,
+                    x_blindings=x_blindings,
+                    mode=req.mode,
+                )
+                proof = ZKMLProof.from_dict(remote["proof"])
+                bound_hotkey = str(remote.get("miner_hotkey") or proof.miner_hotkey)
+            except Exception as exc:
+                raise HTTPException(
+                    status_code=502,
+                    detail=f"Remote miner axon '{miner_endpoint}' failed: {exc}",
+                ) from exc
+
+            ctx = ProofContext(
+                netuid=req.netuid,
+                epoch=req.epoch,
+                drand_beacon=req.drand_beacon,
+                task_id=task_id,
+                miner_hotkey=bound_hotkey,
+                model_id=req.model_id,
+            )
+            prove_ms = (time.perf_counter() - t0) * 1000.0
+            ver = verify_inference(proof, ctx, expected_c_x_hex=c_x_hex)
+            if not ver.valid:
+                raise HTTPException(
+                    status_code=502,
+                    detail=f"Remote miner axon '{miner_endpoint}' returned invalid ZK proof: {ver.reason}",
+                )
+        else:
+            execution_mode = "local_prover_fallback"
+            ctx = ProofContext(
+                netuid=req.netuid,
+                epoch=req.epoch,
+                drand_beacon=req.drand_beacon,
+                task_id=task_id,
+                miner_hotkey=req.miner_hotkey,
+                model_id=req.model_id,
+            )
+            proof = prove_inference(
+                model=model,
+                x_signed=req.private_input,
+                ctx=ctx,
+                x_commitments_hex=c_x_hex,
+                x_blindings=x_blindings,
+                mode=req.mode,
+            )
+            prove_ms = (time.perf_counter() - t0) * 1000.0
+            ver = verify_inference(proof, ctx, expected_c_x_hex=c_x_hex)
+
         ledger.record_verify()
         return {
             "task_id": task_id,
             "model_id": model.model_id,
+            "execution_mode": execution_mode,
+            "miner_endpoint": miner_endpoint,
+            "miner_hotkey": proof.miner_hotkey,
             "verified": ver.valid,
             "predicted_class": ver.predicted_class,
             "predicted_label": ver.predicted_label,
