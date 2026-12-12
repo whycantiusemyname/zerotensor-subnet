@@ -486,7 +486,7 @@ def main() -> None:
         "sybil_curve": sybil_data,
         "attack_matrix": attack_data,
         "stagnation_burn": burn_data,
-        "chart_path": str(out_png),
+        "chart_path": out_png.relative_to(ROOT).as_posix(),
     }
     metrics_path = ASSETS / "redteam_metrics.json"
     metrics_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")

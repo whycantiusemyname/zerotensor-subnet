@@ -17,7 +17,7 @@ except Exception:
 class ZKMLTaskSynapse(_BaseSynapse):  # type: ignore[misc,valid-type]
     """
     Live organic private-inference proving request (Validator/Gateway -> Miner).
-    The miner receives the model_id, committed inputs + encrypted/private witness channel,
+    The miner receives the model_id, commitments and plaintext witness values,
     and returns a hotkey-bound ZKMLProof JSON string.
     """
 

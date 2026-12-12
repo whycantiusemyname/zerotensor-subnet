@@ -1,20 +1,10 @@
-# ZeroTensor — Cryptographic Protocol & Formal Incentive Mechanism Specification
+# ZeroTensor · Proof construction and incentive design
 
-> **Subnet Name**: ZeroTensor (Verifiable Zero-Knowledge ML Inference Subnet)  
-> **Protocol Version**: `zt1` (`ZeroTensor::ZKML::v1`)  
-> **Target Network**: Bittensor Subtensor (dTAO / Commit-Reveal Weights v3)  
-> **Reference Implementation Contract**: Every equation, constant, and domain separator in this document maps 1-to-1 to the ZeroTensor Python verifier, prover, validator, and `zerotensor verify-receipt` auditor.
+The following algebra describes the original proof building blocks. The current implementation also supports the chained version in [prover.py](../zerotensor/ml/prover.py). Treat this as design rationale. The end-to-end implementation has no independent security audit. See [limitations](LIMITATIONS.md) for trust assumptions, disclosures and testnet scope.
 
----
+## 1. Verified work
 
-## 1. System Overview & Digital Commodity
-
-**ZeroTensor** establishes a decentralized marketplace on Bittensor for a scarce digital commodity: **cryptographically verified private machine learning inference**.
-
-- **Miners (Provers)** compete to execute quantized neural networks over private inputs $x$ and generate compact, non-interactive zero-knowledge proofs $\pi$ certifying that public output $y$ was honestly computed from committed private input $C_x$ under public model weights $(W_1, b_1, c_2, c_1, c_0, W_2, b_2)$ — revealing **zero bits** of $x$ or intermediate activations $(z_1, a_1)$.
-- **Validators (Verifiers)** deterministically generate epoch proving streams from unbiasable Drand Quicknet entropy + Subtensor block hashes, verify every proof in pure deterministic arithmetic, enforce a hard integrity & 2-epoch slashing gate, compute Sybil-proof super-linear scores with decaying standing-champion telescoping credit and automatic UID 0 burn, commit weights on-chain via **Commit-Reveal Weights v3 (CRv3)**, and publish bit-exact auditable epoch receipts.
-
----
+Miners prove public benchmark tasks and post a batch commitment. Validators check each revealed batch against its commitment, task definitions and miner identity. The gateway is a separate demonstration of a client request. It forwards plaintext features to the prover. Public verifiers can check the resulting proof without receiving those features.
 
 ## 2. Cryptographic Protocol Specification
 
@@ -48,7 +38,7 @@ ZeroTensor verifies exact fixed-point quantized inference (signed integers embed
    $$y = W_2 a_1 + b_2 \in \mathbb{F}_n^{d_{\text{out}}}, \qquad W_2 \in \mathbb{F}_n^{d_{\text{out}} \times d_{\text{hid}}},\; b_2 \in \mathbb{F}_n^{d_{\text{out}}}$$
 
 - **Public Statement $\mathcal{S}$**: Model parameters $(W_1, b_1, c_2, c_1, c_0, W_2, b_2)$ with digest $\text{model\_hash}$, input commitments $\{C_{x,j} = g^{x_j} h^{\rho_{x,j}}\}_{j=0}^{d_{\text{in}}-1}$, claimed public output $y \in \mathbb{F}_n^{d_{\text{out}}}$, and binding context $(\text{netuid}, e, \beta_e, \text{task\_id}, \text{miner\_hotkey})$.
-- **Private Witness $\mathcal{W}$ (0 bits revealed)**: Private input $x \in \mathbb{F}_n^{d_{\text{in}}}$, hidden pre-activations $z_1 \in \mathbb{F}_n^{d_{\text{hid}}}$, hidden post-activations $a_1 \in \mathbb{F}_n^{d_{\text{hid}}}$, and Pedersen blinding vectors $(\rho_x, \rho_z, \rho_a)$.
+- **Private Witness $\mathcal{W}$**: Private input $x \in \mathbb{F}_n^{d_{\text{in}}}$, hidden pre-activations $z_1 \in \mathbb{F}_n^{d_{\text{hid}}}$, hidden post-activations $a_1 \in \mathbb{F}_n^{d_{\text{hid}}}$, and Pedersen blinding vectors $(\rho_x, \rho_z, \rho_a)$.
 
 The prover first commits to hidden layer vectors using fresh uniform blindings $\rho_{z,k}, \rho_{a,k} \xleftarrow{\$} \mathbb{F}_n$:
 $$C_{z,k} = g^{z_{1,k}} h^{\rho_{z,k}}, \qquad C_{a,k} = g^{a_{1,k}} h^{\rho_{a,k}}, \qquad \forall k \in \{0, \dots, d_{\text{hid}}-1\}$$
@@ -102,7 +92,7 @@ To prove the element-wise quadratic activation $a_{1,k} = c_2 z_{1,k}^2 + c_1 z_
 3. **Single $O(1)$ Okamoto Square Sigma Proof**: Prover commits $C_{\text{sq}} = g^{\tilde{z}_1(r)^2} h^{\rho_{\text{sq}}} = C_{\tilde{z}_1(r)}^{\tilde{z}_1(r)} h^{\rho'}$ and executes one non-interactive 3-move Okamoto proof (`T1 = k_z G + k_rz H`, `T2 = k_z C_z + k_rp H`), verifying $C_{\text{sq}}$ commits to $\tilde{z}_1(r)^2$ in zero-knowledge.
 4. **Final Homomorphic Schnorr Check**: Verifier checks via Schnorr zero-opening that:
    $$C_{\text{sq}}^{\text{eq}(r_a, r)\cdot c_2}\cdot C_{\tilde{z}_1(r)}^{\text{eq}(r_a, r)\cdot c_1}\cdot C_{G_a(r)}^{\alpha_a}\cdot g^{-s_{\ell_2}^*(r_{\ell_2})} = h^{\rho_{\text{final}}}$$
-   leaking **0 bits** of $z_1$, $a_1$, or $\tilde{z}_1(r)$.
+   aiming to hide $z_1$, $a_1$, or $\tilde{z}_1(r)$.
 
 ### 2.6 Sub-Protocol C: Schnorr / Chaum-Pedersen Opening Primitive
 
@@ -114,195 +104,25 @@ Because Layer 1 binds $\{C_{x,j}\} \to \{C_{z,k}\}$, Okamoto binds $\{C_{z,k}\} 
 
 ---
 
-## 3. Formal Security & Game-Theoretic Theorems
+## 3. Scoring and strategic behavior
 
-### Theorem 1 (Cryptographic Soundness)
-> **Statement**: Under the Discrete Logarithm assumption on secp256k1 and the Random Oracle Model, any PPT adversary producing an accepting ZeroTensor proof for a false output $y \ne f_W(x)$ (with respect to the unique DLP openings of $\{C_{x,j}\}$) succeeds with probability bounded per layer by:
-> $$\epsilon_{\text{sound}} \le \frac{3\log_2 d}{n} + \text{negl}(\lambda) < 2^{-248}$$
-> (and across the full 2-layer composition with widths $d_{\text{in}}=2^{\ell_1}, d_{\text{hid}}=2^{\ell_2}, d_{\text{out}}$ by $\frac{2(\ell_1+\ell_2) + d_{\text{hid}} + d_{\text{out}} + 5}{n} + \text{negl}_{\text{DLP}}(\lambda) < 2^{-238}$ for all $d \le 2^{16}$).
+The [scorer](../zerotensor/incentive/scoring.py) rejects duplicate UID or hotkey entries and reserves the configured fallback UID. Missing and late commits earn zero. Invalid proofs, mismatched batches and missing reveals can also set a two-epoch hotkey cooldown in the validator ledger. Restarting with a fresh ledger loses that state. A zero score never authorizes confiscation of stake.
 
-**Proof Sketch**:
-1. *Commitment Binding*: Suppose an adversary opens any Pedersen commitment $C = g^{v} h^{\rho} = g^{v'} h^{\rho'}$ with $v \ne v' \pmod n$. Then $\log_g h = (v - v')(\rho' - \rho)^{-1} \pmod n$, solving secp256k1 DLP in polynomial time (probability $\le \text{negl}_{\text{DLP}}(\lambda)$).
-2. *Degree-3 Activation Sumcheck & Single Okamoto Square Special Soundness*: Folding at $r_a \in \mathbb{F}_n^{\ell_2}$ catches any coordinate mismatch $a_{1,k} \ne c_2 z_{1,k}^2 + c_1 z_{1,k} + c_0$ with probability $\ge 1 - \ell_2/n$; $\ell_2$ rounds of degree-3 sumcheck bound forgery by $3\ell_2/n$; and standard forking on the final Okamoto Square Sigma proof recovers $(\hat{z}, \hat{\rho}_z, \hat{\rho}')$ forcing $C_{\text{sq}} = g^{\hat{z}^2} h^{\hat{\rho}_{\text{sq}}}$ under DLP binding (error $1/n + \text{negl}_{\text{DLP}}$).
-3. *Libra ZK-Sumcheck & Multilinear Row Folding*: If $u \ne W v + b$, then $\tilde{u}(r_{\text{row}}) \ne \widetilde{Wv+b}(r_{\text{row}})$ except with probability $\le \frac{\log_2 m}{n}$ (Schwartz-Zippel on multilinear extensions). Conditioned on $H \ne \sum_b \tilde{w}(b)\tilde{v}(b)$, the masked claim $M = H + \zeta \Sigma_G$ differs from $\sum_b (\tilde{w}(b)\tilde{v}(b) + \zeta G(b))$ unless $\pi_{\text{sum}}$ breaks DLP binding (error $1/n + \text{negl}$). Across $\ell = \log_2 d$ rounds of degree-2 univariate polynomials $S_t(X)$, Schwartz-Zippel bounds the failure probability per round by $2/n$, yielding $\le \frac{3\log_2 d}{n} + \text{negl}(\lambda) < 2^{-248}$ for $n \approx 2^{256}$ and $d \le 2^{16}$. In addition, `verify_inference` enforces canonical centered logit bounds $-(n//2) \le y_j \le (n//2)$, preventing mod-$n$ `argmax` classification forgery. $\blacksquare$
+For accepted tasks let W be total model complexity in reference work units. The time factor decreases linearly from 1 to 0.90 over the commit window. The size factor is 1 up to 12,000 bytes per proof, then decreases linearly to 0.85 at 65,536 bytes. With the default parameters,
 
----
+    U = W × time_factor × size_factor
+    S = max(0, U − 1)²
 
-### Theorem 2 (Honest-Verifier Zero-Knowledge in the ROM)
-> **Statement**: ZeroTensor proofs reveal **zero bits** of private input $x$ or hidden activations $(z_1, a_1)$: there exists a PPT simulator $\mathcal{S}$ with programmable random oracle access that, given only public statement $\mathcal{S}_{\text{pub}} = (W, \{C_{x,j}\}, y)$ and context, outputs a proof transcript **computationally indistinguishable** (and field-element-wise **perfectly identically distributed**) from a real prover execution.
+For a fixed total utility U split among identities with utilities uᵢ, let xᵢ = max(0, uᵢ − floor). Then Σxᵢ ≤ max(0, U − floor) and Σxᵢ² ≤ (Σxᵢ)². Under these assumptions splitting cannot raise total raw score. Actual task caps, unequal latencies, additional compute, duplicate work and coordination may change the premise. Convex rewards also favor large miners and can concentrate supply.
 
-**Proof Sketch**:
-1. *Hidden Commitments*: Because Pedersen commitments $C = g^v h^\rho$ with uniform $\rho \in \mathbb{F}_n$ are **information-theoretically (perfectly) hiding**, $\mathcal{S}$ samples random curve points $C_{z,k} = h^{u_k}, C_{a,k} = h^{v_k}$ and blinding polynomial commitments $C_{a_0}, C_{a_{t,1}}, C_{a_{t,2}}$ uniformly from $\mathbb{G}$ — identically distributed to real commitments.
-2. *Libra Sumcheck Bijection*: Fix any witness $v$ and any challenge $\zeta \in \mathbb{F}_n^*$. The prover's real transcript exposes $2\ell + 1$ independent field equations on $(a_0, \{a_{t,1}, a_{t,2}\}_{t=1}^\ell)$:
-   - $M = H + \zeta\left(2^\ell a_0 + 2^{\ell-1}\sum_{t=1}^\ell (a_{t,1} + a_{t,2})\right)$,
-   - In each round $t \in \{1,\dots,\ell\}$, the degree-1 and degree-2 coefficients of $S_t(X)$ receive additive independent masks $\zeta \cdot 2^{\ell-t} a_{t,1}$ and $\zeta \cdot 2^{\ell-t} a_{t,2}$ (while $s_{t,0}$ is uniquely forced by $S_t(0) + S_t(1) = c_{t-1}$).
-   The $(2\ell+1) \times (2\ell+1)$ Jacobian matrix mapping $(a_0, a_{1,1}, a_{1,2}, \dots, a_{\ell,1}, a_{\ell,2}) \mapsto (M, \{s_{t,1}, s_{t,2}\}_{t=1}^\ell)$ is **upper-triangular** with non-zero diagonal entries $(\zeta 2^\ell, \zeta 2^{\ell-1}, \zeta 2^{\ell-1}, \dots, \zeta, \zeta) \pmod n$, hence determinant $\zeta^{2\ell+1} 2^{\ell^2} \not\equiv 0 \pmod n$. Thus $(M, \{S_t(X)\}_{t=1}^\ell)$ is **perfectly uniform** subject to $S_t(0)+S_t(1)=c_{t-1}$, allowing $\mathcal{S}$ to sample $M$ and $(s_{t,1}, s_{t,2})$ uniformly without knowing $x, z_1, a_1$.
-3. *Sigma & Schnorr Openings*: Programming the ROM challenges $(e_{\text{sum}}, e_{\text{final}}, e_{\text{act}})$, $\mathcal{S}$ samples uniform responses $(s, s_{z,k}, s_{\rho,k}, s_{\delta,k})$ and computes $R = h^s P^{-e}$, $T_{1,k} = g^{s_{z,k}} h^{s_{\rho,k}} C_{z,k}^{-e_{\text{act}}}$, and $T_{2,k} = C_{z,k}^{c_2 s_{z,k}} h^{s_{\delta,k}} C_{q,k}^{-e_{\text{act}}}$, matching the real distribution identically. $\blacksquare$
+The [fixed-budget simulation](../scripts/redteam_benchmark.py) uses eight credit tasks, a four-task competitor and a floor of 1.5 times one credit task’s work. Its measured shares at one, two, four and eight identities were 87.28%, 66.67%, 12.63% and 0%. The website interpolates additional cases with a simplified continuous model.
 
----
+The standing champion decays by 5% each epoch. When the best current utility falls below the decayed champion, the default UID 0 allocation is the relative shortfall clamped to 15–95%. With no eligible work, it is 100%. At or above the decayed champion, it is zero. The remaining weight is divided in proportion to S. The implementation calls this allocation a burn target. It does not establish token destruction.
 
-### Theorem 3 (Hotkey-Bound Anti-Copying — 0.0000% Capture)
-> **Statement**: A valid proof $\pi_{i,k}$ generated by honest miner $i$ (`hotkey` $h_i$) cannot be replayed or adapted by a plagiarist miner $j$ ($h_j \ne h_i$) without recomputing the witness proof from scratch. The capture probability of a stolen proof is strictly $\le \frac{3\log_2 d}{n} + 2^{-256} < 2^{-248}$ ($\mathbf{0.0000\%}$).
+## 4. Weight disclosure and replay
 
-**Proof**: Every Fiat-Shamir challenge derives from $\tau_0(h_i) = \text{BLAKE2b}_{512}(\texttt{"ZeroTensor::ZKML::v1"} \,\|\, \text{netuid} \,\|\, e \,\|\, \beta_e \,\|\, \text{task\_id}_k \,\|\, h_i \,\|\, \dots)$. When miner $j$ submits $\pi_{i,k}$ under $h_j \ne h_i$, the verifier initializes $\tau_0(h_j) \ne \tau_0(h_i)$ (collision probability $2^{-256}$). Every subsequent random oracle challenge $(r^{(j)}, \zeta^{(j)}, e^{(j)})$ is statistically independent of $(r^{(i)}, \zeta^{(i)}, e^{(i)})$. Passing verification without knowing the witness requires forging under fresh challenges, bounded by Theorem 1 ($< 2^{-248}$). Worse for the copier: submitting the invalid stolen proof immediately triggers the **Hard Integrity Gate (Theorem 6)**, zeroing $j$'s epoch score and banning $j$ for 2 subsequent epochs. $\blacksquare$
+Commit-reveal delays disclosure of the current weight vector. A copier using older vectors can still do well when the distribution changes slowly. The simulated 49.77% dividend-per-stake shortfall applies only to the modeled trace. It is not a measured penalty on testnet.
 
----
+The local scorer distributes 65,535 integer units by largest remainder and uses UID order to resolve ties. The SDK and chain can represent the resulting ratios with a different common scale. Compare normalized proportions to the receipt and compare the two on-chain rows directly. The [epoch 3 snapshot](../receipts/testnet_netuid_699_epoch3_reveal.json) shows identical revealed rows, while the preceding [epoch 2 snapshot](../receipts/testnet_netuid_699_yuma_revealed.json) records a different round’s emissions.
 
-### Theorem 4 (Precomputation Impossibility)
-> **Statement**: No miner can precompute valid epoch proofs before epoch opening block $B_{\text{open}}(e)$, except with negligible probability $\text{negl}(\lambda)$.
-
-**Proof**: At epoch $e$, every validator deterministically maps the finalized Subtensor timestamp of $B_{\text{open}}(e)$ to a unique Drand Quicknet round $r_{\text{drand}} = \lfloor (t_{\text{open}} - 1692803367)/3 \rfloor + 1$, verifies $\text{SHA256}(\sigma_{\text{drand}}) = \beta_e$, and derives the epoch beacon seed via BLAKE2b-256 mixing $\beta_e$ with $h_{\text{block}}(B_{\text{open}}(e))$:
-$$\sigma_e = \text{BLAKE2b}_{256}\Big(\texttt{"ZeroTensor::DrandBeacon::"} \,\|\, e \,\|\, B_{\text{open}}(e) \,\|\, r_{\text{drand}} \,\|\, \beta_e \,\|\, h_{\text{block}}(B_{\text{open}}(e))\Big)$$
-Under the unforgeability of Drand Quicknet's threshold BLS scheme and collision-resistance of BLAKE2b-256, $\sigma_e$ has full cryptographic entropy prior to $B_{\text{open}}(e)$ and yields bit-exact identical task streams across all honest validators regardless of fetch timing. $\blacksquare$
-
----
-
-### Theorem 5 (Sybil-Proof Super-Linear Utility)
-> **Statement**: Let miner $i$'s epoch utility over its verified task set $\mathcal{V}_i \subseteq \{1, \dots, K\}$ be:
-> $$U_i = \left(\sum_{k \in \mathcal{V}_i} C(T_k)\right) \cdot \eta_{\text{succinct}}(i) \cdot \eta_{\text{early}}(i)$$
-> and its convex reward score ($\gamma = 2.0$) be:
-> $$S_i = \max\!\left(0,\; U_i - U_{\text{floor}}\right)^{\gamma}, \qquad \gamma = 2.0$$
-> For any fixed proving compute budget $B > 0$ split across $m \ge 2$ Sybil hotkeys with positive allocations $b_1 + \dots + b_m = B$ ($b_j > 0$) and $U(B) > U_{\text{floor}}$:
-> $$\sum_{j=1}^{m} S(b_j) < S(B)$$
-> strictly. Consequently, Sybil splitting **strictly destroys attacker reward share and ROI**.
-
-**Definitions of Efficiency Multipliers**:
-- **Task Complexity Weight $C(T_k)$**: Exact normalized arithmetic work of task $T_k$ relative to the `credit-risk-v1` (16→16→4 = 368 gates) unit baseline:
-  $$C(T_k) = \frac{d_{\text{in}}^{(k)} d_{\text{hid}}^{(k)} + 3 d_{\text{hid}}^{(k)} + d_{\text{hid}}^{(k)} d_{\text{out}}^{(k)}}{368.0}$$
-- **Succinctness Factor $\eta_{\text{succinct}}(i) \in [0.85, 1.00]$**: Against reference size $B_{\text{ref}} = 12{,}000$ bytes and hard DoS rejection cap $B_{\max} = 65{,}536$ bytes:
-  $$\eta_{\text{succinct}}(i) = \text{clamp}_{[0.85, 1.0]}\!\left(1 - 0.15 \cdot \frac{\bar{B}_i - B_{\text{ref}}}{B_{\max} - B_{\text{ref}}}\right)$$
-- **Timeliness Factor $\eta_{\text{early}}(i) \in [0.90, 1.00]$**: Derived strictly from the on-chain Subtensor commit block $b_i \in [B_{\text{open}}(e), B_{\text{cutoff}}(e)]$ (zero validator clock skew!):
-  $$\eta_{\text{early}}(i) = 1 - 0.10 \cdot \frac{b_i - B_{\text{open}}(e)}{B_{\text{cutoff}}(e) - B_{\text{open}}(e)}$$
-
-**Proof**:
-Let $U(b) = \alpha b$ be the achievable utility from proving budget $b$ at optimal efficiency ($\alpha > 0$), so $\sum_{j=1}^m u_j = \sum_{j=1}^m U(b_j) = U(B)$ with $u_j > 0$. Define $y_j = \max(0, u_j - U_{\text{floor}}) \ge 0$ and $Y = \max(0, U(B) - U_{\text{floor}}) > 0$.
-1. Observe that $\sum_{j=1}^m y_j \le Y$: if $r \ge 1$ Sybils have $u_j > U_{\text{floor}}$, then $\sum_{j=1}^m y_j = \sum_{u_j > U_{\text{floor}}} u_j - r U_{\text{floor}} \le U(B) - U_{\text{floor}} = Y$ (strict whenever $r \ge 2$ and $U_{\text{floor}} > 0$, or whenever any Sybil has $0 < u_j \le U_{\text{floor}}$).
-2. If $r = 0$ (no Sybil clears $U_{\text{floor}}$), then $\sum_{j=1}^m S(b_j) = 0 < Y^2 = S(B)$.
-3. If $r = 1$, then at least one other Sybil has $b_{j'} > 0 \implies u_{j'} > 0$, so $y_{j^*} = u_{j^*} - U_{\text{floor}} < U(B) - U_{\text{floor}} = Y$, hence $\sum_{j=1}^m S(b_j) = y_{j^*}^2 < Y^2 = S(B)$.
-4. If $r \ge 2$, then at least two terms $y_p, y_q > 0$, so:
-   $$\sum_{j=1}^{m} S(b_j) = \sum_{j=1}^{m} y_j^2 = \left(\sum_{j=1}^{m} y_j\right)^2 - 2\sum_{1 \le p < q \le m} y_p y_q < \left(\sum_{j=1}^{m} y_j\right)^2 \le Y^2 = S(B)$$
-5. Finally, let $S_{\text{other}} > 0$ be the sum of other miners' scores (or UID 0 burn floor). The attacker's aggregate normalized weight share $f(x) = \frac{x}{x + S_{\text{other}}}$ is strictly increasing in $x$ since $f'(x) = \frac{S_{\text{other}}}{(x + S_{\text{other}})^2} > 0$. Therefore, strictly reducing aggregate score from $S(B)$ to $\sum_{j=1}^m S(b_j)$ strictly lowers the attacker's TAO/Alpha emissions — while simultaneously multiplying registration burn costs by $m$. For an equal $m$-way split even at $U_{\text{floor}} = 0$, the attacker loses $\left(1 - \frac{1}{m}\right)$ of raw score (**50% loss at $m=2$, 80% loss at $m=5$, 90% loss at $m=10$**). $\blacksquare$
-
----
-
-### Theorem 6 (Hard Integrity Gate & Persisted 2-Epoch Slashing Cooldown)
-> **Statement**: Let $\mathcal{F}_i(e)$ be the set of invalid, forged, tampered, oversized ($|\pi| > 2 B_{\text{ref}}$), malformed, or committed-but-unrevealed proofs submitted by miner $i$ in epoch $e$. Define the binary integrity gate:
-> $$I_i(e) = \begin{cases} 0 & \text{if } |\mathcal{F}_i(e)| > 0 \text{ or } \text{cooldown\_until}[i] \ge e \\ 1 & \text{otherwise} \end{cases}$$
-> Any violation $|\mathcal{F}_i(e)| > 0$ immediately zeros $S_i^{\text{eff}}(e) = 0$ and persists $\text{cooldown\_until}[i] \leftarrow e + 2$, making every cheating or selective non-reveal strategy strictly negative EV.
-
-**Proof**:
-1. *Immediate + Multi-Epoch Penalty*: A single invalid or unrevealed submission forfeits the miner's entire current epoch reward plus the next 2 full epochs ($3$ epochs total).
-2. *Strict Negative Expected Value*: Let $R_{\text{honest}} > 0$ be the miner's honest per-epoch revenue and $R_{\max} \le N_{\text{max}} R_{\text{honest}}$ be the maximum conceivable single-epoch gain from submitting a forged proof. By Theorem 1, forgery succeeds with probability $\epsilon_{\text{sound}} < 2^{-248}$. Thus:
-   $$\mathbb{E}[\Delta \text{EV}_{\text{cheat}}] \le \epsilon_{\text{sound}} \cdot R_{\max} - (1 - \epsilon_{\text{sound}}) \cdot 3 R_{\text{honest}} \approx -3 R_{\text{honest}} < 0$$
-3. *Anti-Selective-Non-Reveal*: Miners commit $\text{commit\_hash} = \text{SHA256}(\text{task\_id} \,\|\, \text{miner\_hotkey} \,\|\, \pi)$ before reveal (or must supply valid proof bytes for every claimed task before $B_{\text{close}}(e)$). Any unrevealed commit increments $|\mathcal{F}_i(e)|$, closing cherry-picking/griefing vectors. Cooldown state is deterministically derived from on-chain commits/receipts and persisted across validator restarts. $\blacksquare$
-
----
-
-### Theorem 7 (Decaying Standing-Champion Ratchet & Automatic UID 0 Burn Target)
-> **Statement**: Maintain a decaying standing-champion utility benchmark with exponential decay factor $\delta = 0.95$:
-> $$U_{\text{champ}}^{\text{decayed}}(e) = \delta \cdot U_{\text{champ}}(e - 1), \qquad U_{\max}(e) = \max_{i : I_i(e)=1} U_i(e)$$
-> 1. **Idle / Below-Floor Protection**: If $\sum_{i \ne 0} S_i(e) = 0$ or $U_{\max}(e) \le U_{\text{floor}}$, then **$w_0(e) = 1.0$** (**100% of emissions automatically burned to UID 0**) and $U_{\text{champ}}(e) = U_{\text{champ}}^{\text{decayed}}(e)$.
-> 2. **Sustained or New Frontier**: If $U_{\max}(e) \ge U_{\text{champ}}^{\text{decayed}}(e)$, the network sustained or improved its frontier — **$w_0(e) = 0.0$** and $U_{\text{champ}}(e) = \max(U_{\max}(e), U_{\text{champ}}^{\text{decayed}}(e))$.
-> 3. **Stagnation / Throttling Defense**: If $U_{\text{champ}}^{\text{decayed}}(e) > 0$ and $U_{\max}(e) < U_{\text{champ}}^{\text{decayed}}(e)$, automatic stagnation burn activates:
->    $$w_0(e) = \text{clamp}_{[0.15, 0.95]}\!\left(1 - \frac{U_{\max}(e)}{\max(U_{\text{floor}}, U_{\text{champ}}^{\text{decayed}}(e))}\right)$$
->    and active miners $i \ne 0$ split the remaining $(1 - w_0(e))$ proportionally to $S_i(e) = I_i(e)\cdot\max(0, U_i(e) - U_{\text{floor}})^2$, quantized deterministically via largest-remainder `u16` (`sum == 65535`).
-
-**Proof**:
-- *Cartel Throttling Defense*: If miners collude to throttle proving throughput below $95\%$ of the prior peak (say to $60\%$), $R_{\text{net}}(e) = 0.60 \implies w_0(e) = 0.40$ immediately redirects $40\%$ of subnet emissions to UID 0 burn, preventing rent-seeking on idle compute.
-- *Idle Subnet Protection*: If all miners go offline, cheat, or fail to surpass $U_{\text{floor}} = U_{\text{ref}}$, $w_0(e) = 1.0$ burns $100\%$ of emissions to UID 0 rather than rewarding zero-value noise.
-- *Preservation of Sybil Resistance*: Splitting compute $B$ across $m \ge 2$ Sybils reduces both $\sum \max(0, u_j - U_{\text{floor}})^2$ (Theorem 5) and $\max_j u_j$ (strictly reducing or zeroing frontier deltas $\Delta_j$ and lowering $R_{\text{net}}(e)$). Thus $\tilde{S}_i(e)$ and $w_i(e)$ remain strictly Sybil-proof. $\blacksquare$
-
----
-
-### Theorem 8 (Anti-Weight-Copying & Bit-Exact Validator Consensus)
-> **Statement**: With on-chain **Commit-Reveal Weights v3** (`commit_reveal_weights_enabled = True`) and deterministic proof verification from public inputs $(\sigma_e, \text{on-chain commits}, \text{proof artifacts})$, all honest validators independently compute **bit-exact identical `u16` weight vectors** ($W^{(v_1)} \equiv W^{(v_2)}$), achieving $1.0000$ Yuma Consensus alignment while eliminating live weight-copying and enabling offline third-party audits via `zerotensor verify-receipt`.
-
-**Proof**:
-1. *Weight-Copying Eliminated*: Under Subtensor CRv3, each validator submits a Drand-timelocked encrypted weight vector commit; raw weights are unreadable on-chain until after the reveal window closes. A lazy validator attempting to copy an honest validator's previous-epoch weights lags behind the fresh Drand-seeded epoch $e$, suffering low consensus alignment and severe Yuma dividend clipping whenever miner performance, timeliness, or slashing cooldowns shift across epochs.
-2. *Bit-Exact Determinism*: Verification executes solely over integer field arithmetic in $\mathbb{F}_n$ and deterministic secp256k1 point operations; utility aggregation uses canonical fixed-precision ordering (sorted by UID) and deterministic `u16` quantization (`round(w_i * 65535)` with exact largest-remainder tie-breaking on UID). Hence any two honest validators reading the same finalized block $B_{\text{close}}(e)$ and Drand beacon $\beta_e$ produce identical `u16` weights bit-for-bit.
-3. *Public Auditability*: Each epoch produces a deterministic JSON receipt (`receipt_sha256`) bundling $(\text{netuid}, e, \beta_e, h_{\text{block}}, U_{\text{champ}}^{\text{prev}}, U_{\text{champ}}^{\text{new}}, \text{cooldown\_state}, \{U_i, \tilde{S}_i, w_i^{\text{u16}}\}, \text{proof\_digests})$. Running `zerotensor verify-receipt <receipt.json>` independently re-checks every ZK proof and asserts exact equality with the on-chain `u16` weights. $\blacksquare$
-
----
-
-## 4. Threat Model & Countermeasure Matrix (7 Attack Classes)
-
-| # | Attack Class | Adversary Strategy | ZeroTensor Countermeasure | Quantitative Security Bound |
-| :-: | :--- | :--- | :--- | :--- |
-| **1** | **Proof Copier / Mempool Sniffer** | Intercepts honest miner $i$'s valid proof $\pi_{i,k}$ and replays it under attacker hotkey $h_j$ | Hotkey-bound Fiat-Shamir transcript $\tau_0$ + Hard Integrity Gate (Theorems 3 & 6) | **0.0000%** capture ($<2^{-248}$); attacker immediately slashed to $0$ + **2-epoch cooldown** |
-| **2** | **Forged / Tampered Output** | Skips neural network execution and submits fake output $y'$ with fabricated proof | Libra ZK-Sumcheck + Okamoto quadratic Sigma + DLP-binding Pedersen commitments (Theorem 1) | Forgery probability $\le \frac{3\log_2 d}{n} + \text{negl} < \mathbf{2^{-248}}$; immediate **3-epoch total revenue loss** |
-| **3** | **Sybil Split** | Splits fixed compute budget $B$ across $m \ge 2$ hotkeys to farm base rewards | Super-linear convex score $\gamma = 2.0$ + floor $U_{\text{floor}}$ + frontier telescoping credit (Theorem 5) | Strictly dominated: $\sum_{j=1}^m S(b_j) < S(B)$; **$50\%$–$100\%$ ROI destruction** + $m\times$ registration burn |
-| **4** | **Precomputation / LUT Attack** | Pre-generates input/output/proof tables offline before epoch start | Drand Quicknet threshold BLS beacon $\beta_e$ + Subtensor block hash $h_{\text{block}}(B_{\text{open}})$ (Theorem 4) | Unpredictable until $B_{\text{open}}(e)$; precomputation probability $\le \text{negl}(\lambda)$ |
-| **5** | **Proof Bloat / Verification DoS** | Sends oversized padded proofs or malformed blobs to exhaust validator CPU/RAM | Hard byte-cap pre-filter ($|\pi| \le 2 B_{\text{ref}}$) + succinctness multiplier $\eta_{\text{succinct}}(i) \le 1$ + Hard Integrity Gate | Oversized proofs rejected in $O(1)$ before parsing and trigger **2-epoch cooldown**; padded proofs lose proportional utility |
-| **6** | **Selective Non-Reveal** | Commits to many tasks early, then reveals only favorable ones or aborts late | Commit-before-reveal binding + unrevealed commit counted as $|\mathcal{F}_i| \mathrel{+}= 1$ (Theorem 6) | Any single unrevealed commit zeros entire epoch score + triggers **2-epoch slashing cooldown** |
-| **7** | **Lazy / Stale Weight-Copying Validator** | Skips proof verification and copies another validator's on-chain weights | On-chain **Commit-Reveal Weights v3** (`commit_reveal_weights_enabled=True`) + Yuma Consensus + `verify-receipt` audits (Theorem 8) | Real-time copying cryptographically blocked by Drand CRv3 timelock; stale weights clipped by Yuma Consensus |
-
----
-
-## 5. Canonical Parameter Reference (1-to-1 Implementation Contract)
-
-| Parameter | Symbol | Canonical Value | Purpose |
-| :--- | :---: | :---: | :--- |
-| Elliptic Curve / Scalar Field | $\mathbb{G}, \mathbb{F}_n$ | `secp256k1` ($n \approx 2^{256}$) | Zero-trusted-setup Pedersen & Sigma arithmetic |
-| Pedersen Blinding Seed | — | `"ZeroTensor::Pedersen::H::v1"` | Deterministic NUMS hash-to-curve generator $h$ |
-| Transcript Domain Tag | `DOMAIN` | `"ZeroTensor::ZKML::v1"` | BLAKE2b-512 domain separation for hotkey-bound Fiat-Shamir |
-| On-Chain Commitment Format | `zt1` | `zt1\|epoch\|count\|bytes\|root32` | Compact Subtensor v11 `set_channel_commitment` payload |
-| Convexity Exponent | $\gamma$ | `2.0` | Super-linear Sybil-proof reward curvature |
-| Standing-Champion Decay | $\delta$ | `0.95` | Per-epoch decay of frontier throughput benchmark |
-| Succinctness Factor | $\eta_{\text{succinct}}$ | `[0.85, 1.00]` (`ref=12 KiB`, `cap=64 KiB`) | Rewards compact proofs & hard-caps bloat DoS |
-| Timeliness Factor | $\eta_{\text{early}}$ | `[0.90, 1.00]` (on-chain commit block) | Rewards earlier commit block with zero HTTP jitter |
-| Reference Utility Floor | $U_{\text{floor}}$ | `1.0` (normalized 368-MAC units) | Minimum honest baseline; below triggers 100% UID 0 burn |
-| Stagnation Burn Floor | — | `0.15` (scales up to `0.95` / `1.00`) | Automatic UID 0 burn whenever miners regress below champion |
-| Slashing Cooldown Duration | $L_{\text{cool}}$ | `2` epochs | Persisted exclusion after any Hard Integrity failure |
-| Commit-Reveal Weights | CRv3 | `commit_reveal_weights_enabled = True` | Subtensor v11 on-chain anti-weight-copying protection |
-
----
-
-## 6. Economic Sustainability & Alpha-Burn GTM Model
-
-### 6.1 Non-Circular External Demand: The Enterprise Private-AI Wedge
-
-Standard Bittensor inference subnets cannot serve regulated enterprises because miners and validators observe raw customer prompts and inputs in plaintext. **ZeroTensor** unlocks high-margin B2B segments that legally or commercially require **cryptographic proof of correct inference without input disclosure**:
-
-1. **Regulated Healthcare & Diagnostics**: Hospitals prove a certified triage/scoring model ran accurately on encrypted/committed patient biomarkers without exposing PHI under HIPAA/GDPR.
-2. **Confidential DeFi & Institutional Credit Underwriting**: Borrowers or underwriting agents prove credit-risk model scores on private financial histories to on-chain smart contracts without revealing balance sheets.
-3. **Proprietary Quant & Trading Execution**: Funds verify risk/alpha neural signals on private order-flow features for LPs and compliance auditors without leaking strategy inputs.
-4. **Verifiable Autonomous AI Agents**: Agent frameworks verify that a safety/policy neural gate approved an action on private user context before executing irreversible on-chain transactions.
-
-### 6.2 dTAO Native Alpha-Burn Flywheel
-
-Under Bittensor's **Dynamic TAO (dTAO)** economy, subnet value accrues directly to the subnet's Alpha token ($\alpha_{\text{SN}}$) liquidity pool. ZeroTensor wires external proving revenue directly into a transparent **Alpha-Burn** loop:
-
-```
-  Enterprise / DeFi Client
-        │  1. Submits committed private inference job (USDC / TAO API fee)
-        ▼
-  ZeroTensor Gateway (REST / Python SDK)
-        │  2. Routes task to high-scoring ZeroTensor miners; returns (y, ZK Proof π)
-        │  3. Splits protocol fee:
-        │     • 80% → Automated AMM buyback & permanent burn of Subnet Alpha (α_SN)
-        │     • 15% → Direct low-latency miner priority SLA tips
-        │     •  5% → Gateway infra & open-source circuit maintenance
-        ▼
-  Bittensor Subtensor dTAO AMM Pool
-        │  4. Net Alpha burn shrinks circulating α_SN & lifts Alpha/TAO price
-        │  5. Higher Alpha price attracts stronger GPU/SIMD miners → faster, cheaper ZKML proofs
-        └──────────────────────────────────────────────────────────────────────────────────────┘
-```
-
-### 6.3 Dual-Layer Deflationary Protection
-
-ZeroTensor protects subnet token holders on **both sides** of the market cycle:
-- **Supply Side (Protocol Floor — Theorem 7)**: When miner throughput stagnates below $95\%$ of the standing champion or drops below $U_{\text{ref}}$, the **automatic UID 0 burn target** intercepts unearned emissions (up to **100% burn to UID 0** during idle epochs), eliminating mercenary dilution.
-- **Demand Side (Enterprise Alpha-Burn)**: Every paid enterprise proving call converts external fiat/USDC/TAO demand into **net Subnet Alpha ($\alpha_{\text{SN}}$) buyback-and-burn**, anchoring subnet valuation to real external proving volume rather than circular emissions.
-
-### 6.4 Unit Economics Illustration (Target Mainnet Steady State)
-
-| Metric | Conservative Pilot (Month 3) | Growth Stage (Month 12) | Scale Stage (Month 24) |
-| :--- | :---: | :---: | :---: |
-| External Enterprise Proofs / Day | 25,000 | 500,000 | 5,000,000 |
-| Average Client Fee / Proof (USDC) | $0.004 | $0.0025 | $0.0015 |
-| Annualized Gross Proving Revenue | $36,500 | $456,250 | $2,737,500 |
-| **Annualized Subnet Alpha ($\alpha_{\text{SN}}$) Burn (80%)** | **$29,200** | **$365,000** | **$2,190,000** |
-| Miner Hardware Target | Commodity CPU / Single GPU | Multi-GPU / Rust-SIMD Provers | Batched MSM GPU Clusters |
-
-As hardware competition among ZeroTensor miners drives proving cost downward (incentivized by $\eta_{\text{early}}$, $\eta_{\text{succinct}}$, and $\gamma=2.0$ throughput curvature), per-proof pricing falls while total enterprise proving volume and **net Alpha burn** scale super-linearly.
+See the [replay commands](../README.md), [trust boundaries](LIMITATIONS.md) and [pilot plan](../PITCH.md).

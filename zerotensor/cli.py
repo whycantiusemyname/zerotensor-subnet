@@ -115,7 +115,11 @@ def _cmd_benchmark(_args: argparse.Namespace) -> int:
 
 
 def _cmd_verify_receipt(args: argparse.Namespace) -> int:
-    receipt = EpochAuditReceipt.load(args.receipt_path)
+    try:
+        receipt = EpochAuditReceipt.load(args.receipt_path)
+    except (OSError, ValueError, TypeError, KeyError) as exc:
+        print(json.dumps({"error": str(exc)}), file=sys.stderr)
+        return 2
     exact, max_diff, out = replay_verify_receipt(receipt)
     print(
         json.dumps(
@@ -123,6 +127,7 @@ def _cmd_verify_receipt(args: argparse.Namespace) -> int:
                 "receipt": args.receipt_path,
                 "netuid": receipt.netuid,
                 "epoch": receipt.beacon.epoch,
+                "scope": "offline core checksum and score replay, no chain lookup",
                 "exact_bit_match": exact,
                 "max_abs_weight_diff": max_diff,
                 "recorded_weights": receipt.recorded_weights,

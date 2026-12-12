@@ -12,6 +12,8 @@ def test_gateway_prove_verify_and_alpha_burn() -> None:
 
     r_status = client.get("/v1/status")
     assert r_status.status_code == 200
+    status = TestClient(create_app(miner_urls=["http://user:example@localhost:8091/path?q=demo"])).get("/v1/status")
+    assert status.json()["miner_endpoints"] == ["http://localhost:8091"]
     assert len(r_status.json()["models"]) == 3
 
     # Prove a confidential credit-risk inference (32 features: 24 German Credit + 8 zero-pad)
@@ -34,6 +36,10 @@ def test_gateway_prove_verify_and_alpha_burn() -> None:
     r_ver = client.post("/v1/verify", json={"proof": body["proof"]})
     assert r_ver.status_code == 200
     assert r_ver.json()["valid"] is True
+
+    assert not client.post("/v1/verify", json={
+        "proof": body["proof"], "expected_netuid": 699
+    }).json()["valid"]
 
     # Tampered proof rejected at /v1/verify
     tampered = dict(body["proof"])

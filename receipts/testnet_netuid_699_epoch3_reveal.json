@@ -1,0 +1,64 @@
+{
+  "network": "test",
+  "netuid": 699,
+  "block_number": 8640969,
+  "block_hash": "0x5293ebbef1077e676b1085ea29605f2e89695f4cdacc7ff4469c3f269db3cdd2",
+  "block_timestamp": "2026-12-12T00:36:36+00:00",
+  "subnet_name": "ZeroTensor",
+  "github_repo": "https://github.com/whycantiusemyname/zerotensor-subnet",
+  "FirstEmissionBlockNumber": 8626137,
+  "NetworksAdded": true,
+  "NetworkRegisteredAt": 8626122,
+  "SubnetworkN": 4,
+  "Tempo": 360,
+  "ActivityCutoff": 5000,
+  "CommitRevealWeightsEnabled": true,
+  "neurons": [
+    {
+      "uid": 0,
+      "active": false,
+      "validator_permit": true,
+      "last_update": 8627324,
+      "weights": [
+        [
+          1,
+          65535
+        ],
+        [
+          2,
+          2918
+        ]
+      ]
+    },
+    {
+      "uid": 1,
+      "active": false,
+      "validator_permit": true,
+      "last_update": 8626509,
+      "weights": []
+    },
+    {
+      "uid": 2,
+      "active": false,
+      "validator_permit": true,
+      "last_update": 8627326,
+      "weights": [
+        [
+          1,
+          65535
+        ],
+        [
+          2,
+          2918
+        ]
+      ]
+    },
+    {
+      "uid": 3,
+      "active": false,
+      "validator_permit": false,
+      "last_update": 8626517,
+      "weights": []
+    }
+  ]
+}

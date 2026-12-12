@@ -284,3 +284,4 @@ def test_gateway_local_fallback_evm_metadata_and_malicious_remote_axon_rejected(
         )
         assert r_bad.status_code == 502
         assert "invalid ZK proof" in r_bad.json()["detail"]
+        assert gw.get("/v1/status").json()["economics"]["total_alpha_burned"] == 0.0

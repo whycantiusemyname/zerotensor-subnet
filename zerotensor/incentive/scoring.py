@@ -337,6 +337,9 @@ def score_epoch(
             if task is None:
                 failures.append(f"unknown_task:{tid}")
                 break
+            if proof.model_root != task.model_root:
+                failures.append(f"{tid}:model_root_mismatch")
+                break
             expected_ctx = ProofContext(
                 netuid=netuid,
                 epoch=beacon.epoch,

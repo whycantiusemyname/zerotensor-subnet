@@ -73,10 +73,11 @@ def test_real_dataset_benchmark_accuracy_and_roc_auc_thresholds() -> None:
 
 
 def test_historical_on_chain_receipts_exact_bit_match() -> None:
-    """All 3 archived on-chain receipts (v1 genesis + v2 QAT) must replay with 0.0 weight diff."""
+    """All four archived scoring receipts must replay with 0.0 weight diff."""
     root = Path(__file__).resolve().parents[1]
     receipt_files = [
         root / "receipts" / "localnet_e2e_epoch_1.json",
+        root / "receipts" / "testnet_netuid_699_axon_epoch_3.json",
         root / "receipts" / "testnet_netuid_699_epoch_1.json",
         root / "receipts" / "testnet_netuid_699_multiminer_epoch_2.json",
     ]

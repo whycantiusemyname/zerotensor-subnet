@@ -3,7 +3,7 @@ Deterministic Epoch Audit Receipt Exporter & Standalone Third-Party Replay Verif
 
 Allows any judge, validator, or staker to take a JSON receipt from any epoch (localnet or testnet),
 re-run ALL cryptographic ZK-ML verifications from scratch, recompute exact weights bit-for-bit,
-and verify 0.00000000 weight mismatch against the validator's on-chain set_weights extrinsic.
+and compare against the receipt. This offline check does not query chain storage.
 """
 
 from __future__ import annotations
@@ -87,6 +87,18 @@ class EpochAuditReceipt:
     @classmethod
     def load(cls, path: str | Path) -> EpochAuditReceipt:
         d = json.loads(Path(path).read_text(encoding="utf-8"))
+        # The original Epoch 3 writer appends an informational HTTP audit after
+        # hashing the core. Keep its scope explicit and preserve historical anchors.
+        core = dict(d)
+        digest = core.pop("receipt_sha256", None)
+        audit = core.pop("dual_validator_axon_audit", None)
+        canonical = json.dumps(core, separators=(",", ":"), sort_keys=True).encode("utf-8")
+        if digest != hashlib.sha256(canonical).hexdigest():
+            raise ValueError("Missing or mismatched receipt_sha256")
+        if audit is not None:
+            for key in ("validator_a", "validator_b"):
+                if audit[key]["independent_weights"] != d["recorded_weights"]:
+                    raise ValueError(f"Inconsistent {key} weights in supplementary audit")
         b = d["beacon"]
         beacon = EpochBeacon(
             epoch=int(b["epoch"]),
@@ -176,4 +188,4 @@ def replay_verify_receipt(
     )
     burn_diff = abs(receipt.recorded_burn_weight - out.uid0_burn_weight)
     max_diff = max(max_diff, burn_diff)
-    return max_diff <= 1e-7, max_diff, out
+    return max_diff == 0.0, max_diff, out

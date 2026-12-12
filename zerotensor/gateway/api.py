@@ -20,6 +20,7 @@ import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Sequence
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
@@ -37,6 +38,11 @@ from zerotensor.subnet.axon_server import DendriteHTTPClient
 
 MAX_PRIVATE_FEATURE_ABS: int = 32_767
 _DEFAULT_EVM_RECEIPT = Path(__file__).resolve().parents[2] / "receipts" / "subtensor_evm_chain945_proof.json"
+
+
+def _public_origin(url: str) -> str:
+    parts = urlsplit(url)
+    return f"{parts.scheme}://{parts.netloc.rsplit('@', 1)[-1]}"
 
 
 def _resolve_miner_urls(miner_urls: Sequence[str] | None) -> list[str]:
@@ -74,6 +80,12 @@ class AlphaBurnLedger:
     total_alpha_burned: float = 0.0
     client_credits: dict[str, float] = field(default_factory=lambda: {"demo-enterprise": 100.0})
     _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
+
+    def check_balance(self, client_id: str, complexity_weight: float) -> None:
+        with self._lock:
+            cost = round(self.credit_price_alpha_per_mac_unit * complexity_weight, 6)
+            if self.client_credits.get(client_id, 0.0) < cost:
+                raise HTTPException(status_code=402, detail="Insufficient demo credits")
 
     def charge(self, client_id: str, complexity_weight: float) -> float:
         with self._lock:
@@ -120,6 +132,7 @@ class VerifyRequest(BaseModel):
     expected_c_x_hex: list[str] | None = None
     expected_model_id: str | None = None
     expected_miner_hotkey: str | None = None
+    expected_netuid: int | None = None
     expected_epoch: int | None = None
     expected_task_id: str | None = None
     expected_drand_beacon: str | None = None
@@ -148,7 +161,7 @@ def create_app(
 
     api = FastAPI(
         title="ZeroTensor ZK-ML Private Inference Gateway",
-        version="0.2.0",
+        version="0.3.1",
         description="Verifiable zero-knowledge ML inference API backed by Bittensor ZeroTensor miners.",
     )
     api.state.ledger = ledger
@@ -161,7 +174,7 @@ def create_app(
             "service": "zerotensor-gateway",
             "status": "ok",
             "execution_mode": "remote_miner_axon" if configured_miners else "local_prover_fallback",
-            "miner_endpoints": list(configured_miners),
+            "miner_endpoints": [_public_origin(url) for url in configured_miners],
             "ledger_note": "In-process testnet Alpha-burn credit ledger (off-chain metering with optional Subtensor EVM settlement hub).",
             "subtensor_evm_hub": {
                 "chain_id": 945 if resolved_evm_hub else None,
@@ -203,7 +216,8 @@ def create_app(
                 detail=f"Each quantized feature must satisfy |x_i| <= {MAX_PRIVATE_FEATURE_ABS}",
             )
 
-        alpha_burned = ledger.charge(req.client_id, model.complexity_weight)
+        # Check credits before any proving work, then debit atomically on success.
+        ledger.check_balance(req.client_id, model.complexity_weight)
         task_id = f"gw-{uuid.uuid4().hex[:12]}"
         t0 = time.perf_counter()
         c_x_hex, x_blindings = commit_private_input(req.private_input)
@@ -229,7 +243,7 @@ def create_app(
             except Exception as exc:
                 raise HTTPException(
                     status_code=502,
-                    detail=f"Remote miner axon '{miner_endpoint}' failed: {exc}",
+                    detail="Remote prover request failed",
                 ) from exc
 
             ctx = ProofContext(
@@ -242,11 +256,7 @@ def create_app(
             )
             prove_ms = (time.perf_counter() - t0) * 1000.0
             ver = verify_inference(proof, ctx, expected_c_x_hex=c_x_hex)
-            if not ver.valid:
-                raise HTTPException(
-                    status_code=502,
-                    detail=f"Remote miner axon '{miner_endpoint}' returned invalid ZK proof: {ver.reason}",
-                )
+
         else:
             execution_mode = "local_prover_fallback"
             ctx = ProofContext(
@@ -268,12 +278,15 @@ def create_app(
             prove_ms = (time.perf_counter() - t0) * 1000.0
             ver = verify_inference(proof, ctx, expected_c_x_hex=c_x_hex)
 
+        if proof.model_root != model.model_root or not ver.valid:
+            raise HTTPException(status_code=502, detail="Rejected invalid ZK proof for the requested model")
+        alpha_burned = ledger.charge(req.client_id, model.complexity_weight)
         ledger.record_verify()
         return {
             "task_id": task_id,
             "model_id": model.model_id,
             "execution_mode": execution_mode,
-            "miner_endpoint": miner_endpoint,
+            "miner_endpoint": _public_origin(miner_endpoint) if miner_endpoint else None,
             "miner_hotkey": proof.miner_hotkey,
             "verified": ver.valid,
             "predicted_class": ver.predicted_class,
@@ -283,7 +296,8 @@ def create_app(
             "verify_ms": round(ver.verify_ms, 2),
             "proof_bytes": ver.proof_bytes,
             "alpha_burned": alpha_burned,
-            "privacy_guarantee": "private_input_omitted_only_pedersen_commitments_published",
+            "privacy_note": "The gateway and prover see the input. Proofs omit raw features but disclose logits.",
+            "billing_note": "alpha_burned is a simulated credit debit. No on-chain burn occurs.",
             "proof": proof.to_dict(),
         }
 
@@ -304,7 +318,7 @@ def create_app(
 
         # Caller-pinned context overrides self-asserted proof header fields
         ctx = ProofContext(
-            netuid=proof.netuid,
+            netuid=req.expected_netuid if req.expected_netuid is not None else proof.netuid,
             epoch=req.expected_epoch if req.expected_epoch is not None else proof.epoch,
             drand_beacon=(
                 req.expected_drand_beacon

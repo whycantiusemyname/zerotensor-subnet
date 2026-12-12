@@ -42,7 +42,7 @@ ROOT = Path(__file__).resolve().parents[1]
 WEIGHTS_OUT = ROOT / "zerotensor" / "ml" / "trained_weights.json"
 METRICS_OUT = ROOT / "assets" / "model_metrics.json"
 SITE_METRICS_OUT = ROOT / "site" / "data" / "model_metrics.json"
-DATASET_CACHE = Path.home() / ".cache" / "zerotensor_datasets"
+DATASET_CACHE = ROOT / "tmp" / "zerotensor_datasets"
 
 
 @dataclass(frozen=True)
